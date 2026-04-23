@@ -16,9 +16,18 @@ export function OnboardingCountryPage() {
     name.toLowerCase().includes(search.toLowerCase())
   )
   const save = useMutation({
-    mutationFn: () => api.patch('/auth/me', { residenceCountry }),
+    mutationFn: () =>
+      api.patch('/auth/me', {
+        residenceCountry,
+        // Clear region; U.S. users set state on the next step
+        residenceRegion: null
+      }),
     onSuccess: async () => {
       await refreshUser()
+      if (residenceCountry === 'United States') {
+        navigate('/onboarding/usa-state')
+        return
+      }
       navigate('/onboarding/complete')
     },
     onError: (error) => toast.error(getErrorMessage(error))
