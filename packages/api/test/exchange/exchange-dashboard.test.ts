@@ -46,9 +46,11 @@ describe('GET /api/v1/exchange/dashboard', () => {
     const body = res.json()
     expect(body.status).toBe('incomplete_profile')
     expect(body.rate).toBeNull()
+    expect(Array.isArray(body.selectableCurrencies)).toBe(true)
+    expect(body.selectableCurrencies.length).toBeGreaterThan(3)
   })
 
-  it('returns ok with ECB-backed rate after profile is completed (Frankfurter mocked)', async () => {
+  it('returns ok with rate after profile is completed (currency API mocked)', async () => {
     const patch = await app.inject({
       method: 'PATCH',
       url: '/api/v1/auth/me',
@@ -93,5 +95,6 @@ describe('GET /api/v1/exchange/dashboard', () => {
     expect(body.rate).toBe(3800)
     expect(Array.isArray(body.series)).toBe(true)
     expect(body.series.length).toBeGreaterThanOrEqual(1)
+    expect(body.selectableCurrencies?.some((c: { code: string }) => c.code === 'USD')).toBe(true)
   })
 })
