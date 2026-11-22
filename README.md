@@ -22,14 +22,39 @@ Members form **Circles**, submit contributions, vote on proposals, and execute f
 
 ## Repository Structure
 
+> **Presenting the code?** Start with [`INTERVIEW_GUIDE.md`](INTERVIEW_GUIDE.md) (exact paths for every "show me…" question) and [`ARCHITECTURE.md`](ARCHITECTURE.md) (layers, API inventory, data model).
+
 ```
 packages/
-  api/    Fastify + Prisma backend  (port 4000)
-  web/    React + Vite frontend     (port 5173)
-  e2e/    Playwright end-to-end tests
-scripts/  Dev helper scripts
-prisma/   (schema lives in packages/api/prisma/)
+├── web/                         FRONTEND — React + Vite (port 5173)
+│   └── src/
+│       ├── router/index.tsx     every URL → page
+│       ├── features/<feature>/  auth, onboarding, dashboard, circles, contributions,
+│       │                        proposals, projects, portfolio, explore, profile,
+│       │                        admin, notifications, landing, legal
+│       ├── components/          shared layout, theme, and UI primitives
+│       ├── api/client.ts        the single HTTP client (token refresh + retry)
+│       └── hooks/ lib/ styles/
+├── api/                         BACKEND — Fastify + Prisma (port 4000)
+│   ├── prisma/                  DATABASE schema.prisma + migrations/
+│   └── src/
+│       ├── app.ts               plugin + route registration
+│       ├── routes/              HTTP endpoints
+│       ├── middleware/          auth, roles, step-up, idempotency, rate limits
+│       ├── services/            business logic (one class per domain)
+│       ├── integrations/        Stripe, Azure Blob, Resend, demo adapters
+│       └── db/                  Prisma connection
+└── e2e/                         Playwright end-to-end tests
+scripts/                         dev helper scripts
 ```
+
+| Looking for… | Go to |
+|---|---|
+| Login page | `packages/web/src/features/auth/LoginPage.tsx` |
+| Auth logic | `packages/api/src/services/auth.service.ts` |
+| Contributions & ledger | `packages/api/src/services/contribution.service.ts` |
+| Stripe | `packages/api/src/integrations/payments/stripe.payment.ts` |
+| Database models | `packages/api/prisma/schema.prisma` |
 
 ---
 
@@ -104,7 +129,7 @@ npm -w packages/api run prisma:migrate:deploy
 ```
 
 `prisma:generate` builds the TypeScript client from the schema.  
-`prisma:migrate:deploy` creates all database tables from the committed migration history (17 migrations).
+`prisma:migrate:deploy` creates all database tables from the committed migration history (16 migrations).
 
 > **Do not skip this step.** Without it the database has no tables and every API request returns a 500 error.
 
@@ -165,6 +190,13 @@ npm -w @mukwano/e2e exec playwright install chromium
 
 > E2E tests create a throwaway user via the API — no manual DB seeding required.
 
+### API integration tests (needs PostgreSQL)
+
+```bash
+docker compose up -d
+cd packages/api && npx vitest run
+```
+
 ### Type checking
 
 ```bash
@@ -204,10 +236,12 @@ Fastify API (port 4000)
         └── PostgreSQL 16
 ```
 
+Request path: `routes/` (validation + guards) → `services/` (rules + transactions) → Prisma → PostgreSQL. Full details in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 Key security properties enforced at the server layer:
 - No client can mutate balances — all accounting is API-side
 - One vote per user enforced in SQL before commit
-- Role checks (admin / treasurer / member) on every protected route
+- Circle role checks (creator / admin / contributor / member) in the service layer for every protected operation
 - Refresh token family rotation — compromised tokens invalidated on reuse
 
 ---
@@ -236,6 +270,8 @@ When `DEMO_MODE=true` (the default for local dev), real bank transfer rails are 
 
 | File | Contents |
 |---|---|
+| `INTERVIEW_GUIDE.md` | Where everything lives + end-to-end feature walkthroughs |
+| `ARCHITECTURE.md` | Directory responsibilities, API inventory, database, integrations, testing |
 | `SYSTEM_DESIGN.md` | System architecture and domain design |
 | `PLAN.md` | Phase-based implementation plan |
 | `packages/e2e/README.md` | E2E test guide (local + CI) |
