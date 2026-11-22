@@ -12,3 +12,9 @@ packages/api/coverage/
 /stitch-*.html
 /stitch-*-screenshot.png
 /DEMO_SCRIPT.md
+
+# Generated TypeScript output for web config files (sources: *.config.ts)
+*.tsbuildinfo
+packages/web/vite.config.d.ts
+packages/web/vitest.config.d.ts
+packages/web/vitest.config.js
