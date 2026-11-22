@@ -17,7 +17,7 @@ if (!DATABASE_URL) {
   process.exit(0)
 }
 
-/** Match packages/api/src/plugins/prisma.ts — avoid TLS to hosts that do not support it. */
+/** Match packages/api/src/db/prisma.plugin.ts — avoid TLS to hosts that do not support it. */
 function resolvePgSsl(connectionString) {
   const explicit = process.env.DATABASE_SSL?.toLowerCase()
   if (explicit === 'false' || explicit === '0') return false
