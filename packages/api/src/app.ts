@@ -21,7 +21,8 @@ import { circlesRoute } from './routes/circles.js'
 import { contributionsRoute } from './routes/contributions.js'
 import { proposalsRoute } from './routes/proposals.js'
 import { projectsRoute } from './routes/projects.js'
-import { reportingRoute } from './routes/reporting.js'
+import { dashboardRoute } from './routes/dashboard.js'
+import { adminRoute } from './routes/admin.js'
 import { supportFlagsRoute } from './routes/support-flags.js'
 import { notificationsRoute } from './routes/notifications.js'
 import { exchangeRoute } from './routes/exchange.js'
@@ -201,7 +202,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(contributionsRoute, { prefix: '/api/v1' })
   await app.register(proposalsRoute, { prefix: '/api/v1' })
   await app.register(projectsRoute, { prefix: '/api/v1' })
-  await app.register(reportingRoute, { prefix: '/api/v1' })
+  await app.register(dashboardRoute, { prefix: '/api/v1' })
+  await app.register(adminRoute, { prefix: '/api/v1' })
   await app.register(supportFlagsRoute, { prefix: '/api/v1' })
   await app.register(notificationsRoute, { prefix: '/api/v1' })
   await app.register(exchangeRoute, { prefix: '/api/v1' })
