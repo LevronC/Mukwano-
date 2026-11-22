@@ -1,7 +1,7 @@
 import fp from 'fastify-plugin'
 import type { FastifyPluginAsync } from 'fastify'
-import { AzureBlobStorageAdapter } from '../adapters/azure-blob.storage.js'
-import { DemoPaymentAdapter, StripePaymentAdapter, type PaymentAdapter } from '../adapters/stripe.payment.js'
+import { AzureBlobStorageAdapter } from '../integrations/storage/azure-blob.storage.js'
+import { DemoPaymentAdapter, StripePaymentAdapter, type PaymentAdapter } from '../integrations/payments/stripe.payment.js'
 
 type UploadUrlInput = { fileKey: string; fileName: string; mimeType: string; sizeBytes: number }
 type DownloadUrlInput = { fileKey: string }

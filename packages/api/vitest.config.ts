@@ -13,7 +13,7 @@ export default defineConfig({
     setupFiles: ['./test/setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/services/**/*.ts'],
+      include: ['src/services/**/*.ts', 'src/integrations/**/*.ts'],
       exclude: ['**/*.d.ts'],
       reportsDirectory: './coverage',
       reporter: ['text', 'text-summary', 'json-summary', 'html']

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeResendFrom, DEFAULT_RESEND_FROM } from '../../src/services/email.service.js'
+import { normalizeResendFrom, DEFAULT_RESEND_FROM } from '../../src/integrations/email/email.service.js'
 
 describe('normalizeResendFrom', () => {
   it('returns default when empty', () => {

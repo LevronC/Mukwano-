@@ -1,6 +1,6 @@
 import { Resend } from 'resend'
 import type { FastifyInstance } from 'fastify'
-import { HttpError } from '../errors/http-errors.js'
+import { HttpError } from '../../errors/http-errors.js'
 
 export const DEFAULT_RESEND_FROM = 'Mukwano <onboarding@resend.dev>'
 

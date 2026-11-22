@@ -5,7 +5,7 @@ import {
   generateBlobSASQueryParameters,
   SASProtocol,
 } from '@azure/storage-blob'
-import type { StorageAdapter } from '../plugins/demo-mode.js'
+import type { StorageAdapter } from '../../plugins/demo-mode.js'
 
 type UploadUrlInput = { fileKey: string; fileName: string; mimeType: string; sizeBytes: number }
 type DownloadUrlInput = { fileKey: string }

@@ -1,6 +1,6 @@
 import fp from 'fastify-plugin'
 import type { FastifyPluginAsync } from 'fastify'
-import { EmailService } from '../services/email.service.js'
+import { EmailService } from '../integrations/email/email.service.js'
 
 const emailPlugin: FastifyPluginAsync = fp(async (server) => {
   const emailService = new EmailService(server)

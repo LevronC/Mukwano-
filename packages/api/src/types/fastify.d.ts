@@ -2,7 +2,7 @@ import type { PrismaClient } from '@prisma/client'
 import type { JWT } from '@fastify/jwt'
 import type { EscrowAdapter, StorageAdapter, NotificationAdapter, PaymentAdapter } from '../plugins/demo-mode.js'
 import type { NotificationService } from '../services/notification.service.js'
-import type { EmailService } from '../services/email.service.js'
+import type { EmailService } from '../integrations/email/email.service.js'
 
 declare module 'fastify' {
   interface FastifyInstance {
