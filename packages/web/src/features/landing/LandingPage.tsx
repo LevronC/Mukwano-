@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { ScrollExpandMedia, type ScrollExpandMediaHandle } from '@/components/ui/scroll-expansion-hero'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { useSimpleLandingHero } from '@/hooks/useSimpleLandingHero'
-import { LegalModals } from '@/components/landing/LegalModals'
-import { LandingSections } from '@/components/landing/LandingSections'
+import { useSimpleLandingHero } from '@/features/landing/useSimpleLandingHero'
+import { LegalModals } from '@/features/landing/LegalModals'
+import { LandingSections } from '@/features/landing/LandingSections'
 
 const HERO = {
   media: '/assets/landing/hero-expand-cape-town.png',
