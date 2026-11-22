@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Notification } from '@/hooks/useNotifications'
+import type { Notification } from '@/features/notifications/useNotifications'
 
 const EVENT_ICONS: Record<string, string> = {
   CONTRIBUTION_VERIFIED: 'check_circle',
