@@ -6,7 +6,7 @@ import { RouterProvider } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { AuthProvider } from '@/features/auth/AuthContext'
 import { router } from '@/router'
-import './index.css'
+import './styles/index.css'
 
 const queryClient = new QueryClient({
   defaultOptions: {
