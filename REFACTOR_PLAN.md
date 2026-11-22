@@ -1,6 +1,6 @@
 # Mukwano — Interview-Ready Refactor Plan (Phase 1: Audit)
 
-> Status: **PHASE 1 APPROVED (2026-11-22) — Phase 2 in progress** on branch `refactor/interview-ready-structure`.
+> Status: **PHASES 1–3 COMPLETE (2026-11-22)** on branch `refactor/interview-ready-structure` (from `e0a00dd`). See §16 for the execution record.
 > Approved decisions: keep `packages/*` (no workspace rename — Batch A dropped); reporting split (D1, D2); circle-service split conditional on test coverage (D3); frontend features (E1–E12); CircleDetail tab extraction (E14); dead-code removal (E13) after final reference check; `tmp/presentations/` untouched.
 > Audit date: 2026-11-22 · Starting commit: `e0a00dd` (main) · Uncommitted: `cookbook/` (untracked, not ours — will not be touched)
 
@@ -421,21 +421,56 @@ No pre-existing failures once Postgres is available. This is the regression gate
 
 ## 15. Execution checklist (Phase 2/3)
 
-- [ ] **Approval** of: architecture (§4), workspace rename vs fallback (Batch A), splits (§10 "Yes" rows), dead-code deletions (§11)
-- [ ] Start Postgres; record full baseline (integration + E2E)
-- [ ] Create branch `refactor/interview-ready-structure` from `e0a00dd`; leave `cookbook/` untouched
-- [ ] Capture `app.printRoutes()` snapshot + router URL list as characterization artifacts
-- [ ] Batch B (db) → verify → commit
-- [ ] Batch C (middleware, integrations) → verify → commit (moves) / commit (demo-mode extraction)
-- [ ] Batch D (route/service splits) → verify → commit each
-- [ ] Batch E1–E12 (frontend features) → verify → commit
-- [ ] Batch E13 (dead code, if approved) → verify → commit
-- [ ] Batch E14 (CircleDetail tabs) → verify → commit
-- [ ] Batch A (workspace rename, if approved) — last, so internal moves are verified independently → verify → commit
-- [ ] Phase 3: full regression vs baseline, interview navigation test, `INTERVIEW_GUIDE.md`, `ARCHITECTURE.md`, README update, final report
+- [x] Approval received (workspace rename declined → Batch A dropped; D1, D2, E1–E14 approved; D3 conditional; E13 after reference check)
+- [x] Postgres started; full baseline recorded (§13)
+- [x] Branch `refactor/interview-ready-structure` from `e0a00dd`; `cookbook/` and `tmp/presentations/` untouched
+- [x] Characterization: Fastify `printRoutes({ includeHooks: true })` snapshot (89 nodes) diffed after every backend batch
+- [x] Batch B (db)
+- [x] Batch C (middleware; integrations move; demo-mode adapter extraction as a separate commit)
+- [x] Batch D1, D2 (reporting split) · D3 **not done — exception, see §16**
+- [x] Batch E1–E12 (frontend features, one commit per feature)
+- [x] Batch E13 (dead code) — `vite.config.js` **kept, see §16**
+- [x] Batch E14 (CircleDetail tabs)
+- [x] Phase 3: regression vs baseline, navigation test, `INTERVIEW_GUIDE.md`, `ARCHITECTURE.md`, README
 
-### Decisions needed from you
-1. **Workspace rename** to root `frontend/` + `backend/` + `e2e/` (requires you to change the Vercel API project's Root Directory), **or** keep `packages/` (Fallback)?
-2. **Splits:** approve D1–D3 and E14?
-3. **Dead code:** approve deleting `App.tsx`, the 12 stub `components/ui/*` files, `guards/circle-permission.guard.ts`, and untracking the compiled `vite/vitest.config.{js,d.ts}` + `*.tsbuildinfo`?
-4. **`tmp/presentations/`**: leave as is?
+## 16. Execution record
+
+### Exceptions and deviations from the plan
+| Item | Decision | Reason |
+|---|---|---|
+| D3 `circle.service.ts` split | **Kept as one service** | Coverage is adequate (every membership endpoint tested except `GET /circles/my-requests`), but membership methods share the private authorization guards `ensureAdmin` / `ensureMember` / `ensureCircleAcceptingMembers` with core circle methods. Splitting requires duplicating authorization logic or rewriting 14 guard call sites — disproportionate risk in a governance-first codebase for a modest navigation gain. Methods are clearly named; `INTERVIEW_GUIDE.md` links directly to them. |
+| `packages/web/vite.config.js` | **Left tracked** | Vite resolves `vite.config.js` *before* `vite.config.ts` (verified with `loadConfigFromFile`). The `.js` is stale: no `port`/`strictPort` and no `preview` block. Removing it would change dev/preview server behaviour (build output unaffected). Needs an explicit decision. |
+| `lib/onboarding-display.ts` | **Kept in `lib/`** (plan said `features/onboarding/`) | It is the shared country/sector reference data used by 6 features. |
+| `hooks/useApiError`, `hooks/usePrefersReducedMotion` | Kept in shared `hooks/` | Used across many features. |
+| Removing UI stubs | Tailwind stopped emitting `.bg-white`, `.bg-gray-200`, `.bg-gray-300`, `.border-gray-200`, `.shadow` (CSS 81.39 → 80.86 kB) | Those literal classes appeared only in the deleted stubs; no remaining source / `index.html` / `public` reference. |
+
+### Verification results (final vs baseline)
+| Check | Baseline | Final |
+|---|---|---|
+| `npm run typecheck` | ✅ | ✅ |
+| `npm run build:api` | ✅ | ✅ |
+| `npm run build:web` | ✅ | ✅ (JS/CSS hashes were byte-identical to baseline after all file moves; changed only with the tab extraction and stub removal) |
+| API full suite | 140/140 | 140/140 |
+| `npm run test:unit` | 9 API + 6 web | 9 API + 6 web |
+| Playwright E2E | 4/4 | 4/4 |
+| Fastify route inventory incl. hooks | 89 nodes | identical |
+| CircleDetailPage rendered DOM (4 tabs, creator with pending contribution) | captured | identical; Verify click + tab switch exercised |
+| `DEMO_MODE=false` boot | Azure `ensureContainer` error | same error (pre-existing storage-account config) |
+
+### Interview navigation test
+Steps = folder clicks from the package root (`packages/web` or `packages/api`). No repository-wide search was needed for any item; all paths are listed in `INTERVIEW_GUIDE.md`.
+
+| # | Target | Destination | Steps |
+|---|---|---|---|
+| 1 | Frontend implementation | `packages/web/src/features/` | 2 |
+| 2 | Backend implementation | `packages/api/src/app.ts`, `src/routes/` | 1–2 |
+| 3 | DB schema / connection | `packages/api/prisma/schema.prisma` · `packages/api/src/db/prisma.plugin.ts` | 1 · 2 |
+| 4 | Business services | `packages/api/src/services/` | 2 |
+| 5 | Login page | `packages/web/src/features/auth/LoginPage.tsx` | 3 |
+| 6 | Auth handler | `packages/api/src/routes/auth/login.ts` → `src/services/auth.service.ts` | 3 / 2 |
+| 7 | Representative endpoint | `packages/api/src/routes/contributions.ts` (`PATCH …/verify`) | 2 |
+| 8 | Representative query | `packages/api/src/services/contribution.service.ts:72` (ledger insert in `$transaction`) | 2 |
+| 9 | Major feature | `packages/web/src/features/circles/` → `routes/circles.ts` → `services/circle.service.ts` | 2–3 per layer |
+| 10 | External integration | `packages/api/src/integrations/payments/stripe.payment.ts` | 3 |
+
+Acceptance A–F: **met.** Exception noted under A: the four domains are visible one level inside each package rather than at the repo root, per the approved decision to keep `packages/*`.
