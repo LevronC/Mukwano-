@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '@/api/client'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useNotifications } from '@/hooks/useNotifications'
 import { NotificationPanel } from '@/components/notifications/NotificationPanel'
-import { VerifyEmailBanner } from '@/components/auth/VerifyEmailBanner'
+import { VerifyEmailBanner } from '@/features/auth/VerifyEmailBanner'
 
 const mukwanoLogo = '/assets/mukwano-logo.png'
 

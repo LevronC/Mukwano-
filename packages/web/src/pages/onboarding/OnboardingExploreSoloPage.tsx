@@ -1,5 +1,5 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { isoCodeToFlagEmoji } from '@/lib/onboarding-display'
 
 /** Optional step: you are the only member in your U.S. state on Mukwano — browse wider circles, then continue. */

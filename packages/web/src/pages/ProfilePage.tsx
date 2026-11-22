@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import { getErrorMessage } from '@/hooks/useApiError'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { flagEmojiForCountryName, ONBOARDING_COUNTRIES, ONBOARDING_SECTORS, RESIDENCE_COUNTRIES, US_STATE_NAMES } from '@/lib/onboarding-display'
 
 type MeData = {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, authStorage } from '@/api/client'
 import { getErrorMessage } from '@/hooks/useApiError'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 
 const mukwanoLogo = '/assets/mukwano-logo.png'
 

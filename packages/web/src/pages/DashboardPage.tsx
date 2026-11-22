@@ -1,7 +1,7 @@
 import { useQuery, useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api } from '@/api/client'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { getErrorMessage } from '@/hooks/useApiError'
 import { getLocalTimeGreeting } from '@/lib/time-greeting'
 import { formatMoney } from '@/lib/utils'

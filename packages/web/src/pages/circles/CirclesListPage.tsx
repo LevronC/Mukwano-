@@ -7,7 +7,7 @@ import { CircleShowcaseCard } from '@/components/circles/CircleShowcaseCard'
 import { CircleSectorFilterBar } from '@/components/circles/CircleSectorFilterBar'
 import { enrichCircleForShowcase } from '@/components/circles/circleShowcaseModel'
 import type { SectorId } from '@/components/circles/circleShowcaseModel'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { getErrorMessage } from '@/hooks/useApiError'
 
 type CircleListRow = {

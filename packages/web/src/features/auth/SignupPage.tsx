@@ -1,38 +1,32 @@
 import type { FormEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useAuth } from '@/contexts/AuthContext'
-import { getErrorMessage } from '@/hooks/useApiError'
+import { useAuth } from '@/features/auth/AuthContext'
+import { getErrorField, getErrorMessage } from '@/hooks/useApiError'
 
 const mukwanoLogo = '/assets/mukwano-logo.png'
-const AUTH_NOTICE_KEY = 'mukwano_auth_notice'
 
-export function LoginPage() {
+export function SignupPage() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { signup } = useAuth()
+  const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-
-  useEffect(() => {
-    try {
-      const notice = sessionStorage.getItem(AUTH_NOTICE_KEY)
-      if (notice === 'session_expired') {
-        sessionStorage.removeItem(AUTH_NOTICE_KEY)
-        toast.message('Your session expired. Please sign in again.')
-      }
-    } catch {
-      /* private mode */
-    }
-  }, [])
+  const [fieldError, setFieldError] = useState<string | null>(null)
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    setFieldError(null)
     try {
-      await login(email, password)
-      navigate('/dashboard', { replace: true })
+      const res = await signup({ displayName, email, password })
+      if (res.user.emailVerified === false) {
+        toast.message('Check your email for a link to verify your address. You can resend it from the banner after you continue.')
+      }
+      navigate('/verify-email-required', { replace: true })
     } catch (error) {
+      setFieldError(getErrorField(error))
       toast.error(getErrorMessage(error))
     }
   }
@@ -68,19 +62,43 @@ export function LoginPage() {
 
       <div className="mukwano-card w-full max-w-[440px] p-8 shadow-ambient-lg">
         <h2 className="mb-7 text-[1.375rem] font-semibold leading-tight" style={{ color: 'var(--mk-white)' }}>
-          Welcome back
+          Create your account
         </h2>
         <form className="space-y-5" onSubmit={onSubmit}>
           <div className="space-y-1.5">
             <label
-              htmlFor="login-email"
+              htmlFor="signup-display-name"
+              className="text-[0.8125rem] font-medium ml-1 label-font"
+              style={{ color: 'var(--mk-muted)' }}
+            >
+              Full Name
+            </label>
+            <input
+              id="signup-display-name"
+              className="mukwano-input"
+              placeholder="Enter your full name"
+              autoComplete="name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              required
+            />
+            {fieldError === 'displayName' && (
+              <p className="text-xs ml-1" style={{ color: '#ba1a1a' }}>
+                Display name is required.
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="signup-email"
               className="text-[0.8125rem] font-medium ml-1 label-font"
               style={{ color: 'var(--mk-muted)' }}
             >
               Email Address
             </label>
             <input
-              id="login-email"
+              id="signup-email"
               className="mukwano-input"
               type="email"
               placeholder="example@mukwano.com"
@@ -93,7 +111,7 @@ export function LoginPage() {
 
           <div className="space-y-1.5">
             <label
-              htmlFor="login-password"
+              htmlFor="signup-password"
               className="text-[0.8125rem] font-medium ml-1 label-font"
               style={{ color: 'var(--mk-muted)' }}
             >
@@ -101,11 +119,11 @@ export function LoginPage() {
             </label>
             <div className="relative">
               <input
-                id="login-password"
+                id="signup-password"
                 className="mukwano-input pr-12"
                 type={showPassword ? 'text' : 'password'}
-                placeholder="Your password"
-                autoComplete="current-password"
+                placeholder="Create a password"
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -121,22 +139,28 @@ export function LoginPage() {
                 </span>
               </button>
             </div>
-            <div className="flex justify-end pt-1">
-              <Link className="text-xs font-medium hover:underline" style={{ color: 'var(--mk-gold)' }} to="/forgot-password">
-                Forgot password?
-              </Link>
-            </div>
           </div>
 
           <button type="submit" className="mukwano-btn-primary mukwano-cursor-hover w-full rounded-xl py-3.5 font-semibold text-base mt-2">
-            Sign in
+            Continue
           </button>
         </form>
 
-        <p className="mt-6 text-sm text-center" style={{ color: 'var(--mk-muted)', fontFamily: "'Inter', sans-serif" }}>
-          No account?{' '}
-          <Link className="font-semibold" style={{ color: 'var(--mk-gold)' }} to="/signup">
-            Create one
+        <p className="mt-5 text-xs text-center" style={{ color: 'var(--mk-muted)', fontFamily: "'Inter', sans-serif" }}>
+          This platform is in demo mode. No real funds are collected or processed. By signing up, you agree to our{' '}
+          <Link className="font-medium" style={{ color: 'var(--mk-gold)' }} to="/terms">
+            Terms of Service
+          </Link>{' '}
+          and{' '}
+          <Link className="font-medium" style={{ color: 'var(--mk-gold)' }} to="/privacy">
+            Privacy Policy
+          </Link>.
+        </p>
+
+        <p className="mt-4 text-sm text-center" style={{ color: 'var(--mk-muted)', fontFamily: "'Inter', sans-serif" }}>
+          Already have an account?{' '}
+          <Link className="font-semibold" style={{ color: 'var(--mk-gold)' }} to="/login">
+            Sign in
           </Link>
         </p>
       </div>

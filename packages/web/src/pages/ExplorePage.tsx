@@ -6,7 +6,7 @@ import { api } from '@/api/client'
 import { ExploreCommunityNews } from '@/components/explore/ExploreCommunityNews'
 import { ExploreImpactFeatured } from '@/components/explore/ExploreImpactFeatured'
 import { ExploreTrendingAfrica } from '@/components/explore/ExploreTrendingAfrica'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { getErrorMessage } from '@/hooks/useApiError'
 import { ONBOARDING_COUNTRIES, flagEmojiForCountryName } from '@/lib/onboarding-display'
 

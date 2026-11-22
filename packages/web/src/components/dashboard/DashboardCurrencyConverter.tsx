@@ -11,7 +11,7 @@ import {
   YAxis
 } from 'recharts'
 import { api } from '@/api/client'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAuth } from '@/features/auth/AuthContext'
 import { flagEmojiForCountryName } from '@/lib/onboarding-display'
 
 type SelectableCurrency = {
