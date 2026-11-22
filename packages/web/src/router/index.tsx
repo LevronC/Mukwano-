@@ -27,8 +27,8 @@ import { OnboardingCompletePage } from '@/features/onboarding/OnboardingComplete
 import { OnboardingUsaStatePage } from '@/features/onboarding/OnboardingUsaStatePage'
 import { OnboardingExploreSoloPage } from '@/features/onboarding/OnboardingExploreSoloPage'
 import { isOnboardingComplete } from '@/features/onboarding/onboarding-gate'
-import { TermsPage } from '@/pages/legal/TermsPage'
-import { PrivacyPage } from '@/pages/legal/PrivacyPage'
+import { TermsPage } from '@/features/legal/TermsPage'
+import { PrivacyPage } from '@/features/legal/PrivacyPage'
 import { JoinByCodePage } from '@/features/circles/JoinByCodePage'
 
 function ProtectedLayout() {
