@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { api } from '@/api/client'
 import { useAuth } from '@/features/auth/AuthContext'
 import { getErrorMessage } from '@/hooks/useApiError'
-import { AdminAnalyticsCharts } from '@/components/admin/AdminAnalyticsCharts'
+import { AdminAnalyticsCharts } from '@/features/admin/AdminAnalyticsCharts'
 import { formatMoney } from '@/lib/utils'
 
 const mukwanoLogo = '/assets/mukwano-logo.png'
