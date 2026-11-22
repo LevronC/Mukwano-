@@ -439,7 +439,7 @@ No pre-existing failures once Postgres is available. This is the regression gate
 | Item | Decision | Reason |
 |---|---|---|
 | D3 `circle.service.ts` split | **Kept as one service** | Coverage is adequate (every membership endpoint tested except `GET /circles/my-requests`), but membership methods share the private authorization guards `ensureAdmin` / `ensureMember` / `ensureCircleAcceptingMembers` with core circle methods. Splitting requires duplicating authorization logic or rewriting 14 guard call sites — disproportionate risk in a governance-first codebase for a modest navigation gain. Methods are clearly named; `INTERVIEW_GUIDE.md` links directly to them. |
-| `packages/web/vite.config.js` | **Left tracked** | Vite resolves `vite.config.js` *before* `vite.config.ts` (verified with `loadConfigFromFile`). The `.js` is stale: no `port`/`strictPort` and no `preview` block. Removing it would change dev/preview server behaviour (build output unaffected). Needs an explicit decision. |
+| `packages/web/vite.config.js` | **Left tracked** | Vite resolves `vite.config.js` *before* `vite.config.ts` (verified with `loadConfigFromFile`). The `.js` is stale: no `port`/`strictPort` and no `preview` block. Removing it would change dev/preview server behaviour (build output unaffected). Deferred from the refactor; **resolved separately in `57db733`** (see §17 K1). |
 | `lib/onboarding-display.ts` | **Kept in `lib/`** (plan said `features/onboarding/`) | It is the shared country/sector reference data used by 6 features. |
 | `hooks/useApiError`, `hooks/usePrefersReducedMotion` | Kept in shared `hooks/` | Used across many features. |
 | Removing UI stubs | Tailwind stopped emitting `.bg-white`, `.bg-gray-200`, `.bg-gray-300`, `.border-gray-200`, `.shadow` (CSS 81.39 → 80.86 kB) | Those literal classes appeared only in the deleted stubs; no remaining source / `index.html` / `public` reference. |
@@ -477,15 +477,24 @@ Acceptance A–F: **met.** Exception noted under A: the four domains are visible
 
 ## 17. Known issues (pre-existing; out of scope for this refactor)
 
-### K1 — Stale `packages/web/vite.config.js` shadows `vite.config.ts`
+### K1 — Stale `packages/web/vite.config.js` shadows `vite.config.ts` — ✅ RESOLVED (`57db733`)
+
+**Resolution (2026-11-22, separately approved):** commit `57db733` (`fix(web): remove stale Vite configuration shadowing TypeScript config`) deleted the obsolete `packages/web/vite.config.js`. `packages/web/vite.config.ts` is unchanged and is now the authoritative configuration. Verified:
+- `loadConfigFromFile` resolves `vite.config.ts` for both `serve` and `build`.
+- The dev server binds 5173, and exits with `Port 5173 is already in use` instead of falling back to 5174.
+- `vite preview` serves on 5173 and proxies `/api` to `:4000`.
+- All 19 production `dist/` files are byte-identical to the build from before the change.
+
+The original analysis is kept below for the record.
+
 - **What:** Vite resolves `vite.config.js` before `vite.config.ts`, so the committed `.js` is the config actually in effect for `vite`, `vite build`, and `vite preview`.
 - **History:** `789ee03` (2026-03-31) committed `vite.config.js`/`.d.ts` as compiled output of `tsconfig.node.json` (`composite`). At that point it matched the `.ts`, apart from formatting. `aa7615d` (2026-04-01) then edited **only** `vite.config.ts` to add `server.port: 5173`, `server.strictPort: true`, and a `preview` block (port 5173, strict, `/api` proxy), with the comment "Local web dev/preview: always port 5173 (strict)". The `.js` was never regenerated.
 - **`vite.config.ts` is the intended authoritative config.** Evidence: it is the only config edited since; `tsconfig.node.json` includes only the `.ts` files; `scripts/kill-dev-ports.sh` ("Vite on 5173 (strictPort)"), `CLAUDE.md`, and `AGENTS.md` all describe strict-5173 behaviour that only the `.ts` provides.
 - **Dependents on the `.js`:** none. No package script, CI workflow (`.github/workflows/e2e.yml`), Vercel/Railway config, or Playwright config references `vite.config.js` or passes `--config`, and nothing runs `tsc -b` to regenerate it. Vite picks it up only implicitly through its file-resolution order.
 - **Effect today:** if port 5173 is busy, `vite` silently moves to 5174 instead of failing (Playwright's `reuseExistingServer` would then talk to whatever holds 5173). `vite preview` serves on 4173 without the `/api` proxy. Production `vite build` output is identical under either file (same plugins and alias).
-- **Proposed fix (needs separate approval):** delete `packages/web/vite.config.js` (and the already-untracked local `.d.ts`), then confirm `loadConfigFromFile` resolves `vite.config.ts`.
+- **Fix (applied in `57db733`):** delete `packages/web/vite.config.js` (and the already-untracked local `.d.ts`), then confirm `loadConfigFromFile` resolves `vite.config.ts`.
 
-### K2 — Azure Blob storage rejects access when `DEMO_MODE=false`
+### K2 — Azure Blob storage rejects access when `DEMO_MODE=false` — ⚠️ UNRESOLVED
 - **What:** with `DEMO_MODE=false` and the Azure credentials in `packages/api/.env`, API startup fails in `AzureBlobStorageAdapter.ensureContainer()` (`packages/api/src/integrations/storage/azure-blob.storage.ts`, called from `plugins/demo-mode.ts`) with `Public access is not permitted on this storage account.`
 - **Pre-existing:** reproduced identically on the pre-refactor code via `git stash` during Phase 2 (C7). It is a storage-account/permission configuration issue, not a code regression.
 - **Scope:** not addressed here. No Azure permissions, credentials, or storage implementation were changed. `DEMO_MODE=true` (local dev, CI, E2E) is unaffected.
