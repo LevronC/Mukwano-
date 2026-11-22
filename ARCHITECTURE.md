@@ -180,3 +180,8 @@ With `DEMO_MODE=true`, demo adapters are used; all governance logic is identical
 | Web unit (Vitest + Testing Library + MSW) | `packages/web/src/**/*.test.ts`, `src/test/` | — | `npm -w @mukwano/web run test:unit` |
 | E2E (Playwright, Chromium) | `packages/e2e/tests` | Postgres, built API | `npm run build:api && npm run test:e2e` |
 | CI | `.github/workflows/e2e.yml` | GitHub Actions Postgres service | on push/PR |
+
+## 10. Known issues
+
+- **Stale `packages/web/vite.config.js`:** Vite loads it instead of the authoritative `vite.config.ts`, so `strictPort` and the `preview` proxy are not in effect. Build output is unaffected. Details and proposed fix: `REFACTOR_PLAN.md` §17 K1.
+- **Azure storage with `DEMO_MODE=false`:** startup fails in `ensureContainer()` with "Public access is not permitted on this storage account" (account configuration issue). See `REFACTOR_PLAN.md` §17 K2.

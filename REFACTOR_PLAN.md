@@ -474,3 +474,18 @@ Steps = folder clicks from the package root (`packages/web` or `packages/api`). 
 | 10 | External integration | `packages/api/src/integrations/payments/stripe.payment.ts` | 3 |
 
 Acceptance A–F: **met.** Exception noted under A: the four domains are visible one level inside each package rather than at the repo root, per the approved decision to keep `packages/*`.
+
+## 17. Known issues (pre-existing; out of scope for this refactor)
+
+### K1 — Stale `packages/web/vite.config.js` shadows `vite.config.ts`
+- **What:** Vite resolves `vite.config.js` before `vite.config.ts`, so the committed `.js` is the config actually in effect for `vite`, `vite build`, and `vite preview`.
+- **History:** `789ee03` (2026-03-31) committed `vite.config.js`/`.d.ts` as compiled output of `tsconfig.node.json` (`composite`). At that point it matched the `.ts`, apart from formatting. `aa7615d` (2026-04-01) then edited **only** `vite.config.ts` to add `server.port: 5173`, `server.strictPort: true`, and a `preview` block (port 5173, strict, `/api` proxy), with the comment "Local web dev/preview: always port 5173 (strict)". The `.js` was never regenerated.
+- **`vite.config.ts` is the intended authoritative config.** Evidence: it is the only config edited since; `tsconfig.node.json` includes only the `.ts` files; `scripts/kill-dev-ports.sh` ("Vite on 5173 (strictPort)"), `CLAUDE.md`, and `AGENTS.md` all describe strict-5173 behaviour that only the `.ts` provides.
+- **Dependents on the `.js`:** none. No package script, CI workflow (`.github/workflows/e2e.yml`), Vercel/Railway config, or Playwright config references `vite.config.js` or passes `--config`, and nothing runs `tsc -b` to regenerate it. Vite picks it up only implicitly through its file-resolution order.
+- **Effect today:** if port 5173 is busy, `vite` silently moves to 5174 instead of failing (Playwright's `reuseExistingServer` would then talk to whatever holds 5173). `vite preview` serves on 4173 without the `/api` proxy. Production `vite build` output is identical under either file (same plugins and alias).
+- **Proposed fix (needs separate approval):** delete `packages/web/vite.config.js` (and the already-untracked local `.d.ts`), then confirm `loadConfigFromFile` resolves `vite.config.ts`.
+
+### K2 — Azure Blob storage rejects access when `DEMO_MODE=false`
+- **What:** with `DEMO_MODE=false` and the Azure credentials in `packages/api/.env`, API startup fails in `AzureBlobStorageAdapter.ensureContainer()` (`packages/api/src/integrations/storage/azure-blob.storage.ts`, called from `plugins/demo-mode.ts`) with `Public access is not permitted on this storage account.`
+- **Pre-existing:** reproduced identically on the pre-refactor code via `git stash` during Phase 2 (C7). It is a storage-account/permission configuration issue, not a code regression.
+- **Scope:** not addressed here. No Azure permissions, credentials, or storage implementation were changed. `DEMO_MODE=true` (local dev, CI, E2E) is unaffected.
