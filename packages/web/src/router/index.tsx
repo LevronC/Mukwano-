@@ -17,7 +17,7 @@ import { NewContributionPage } from '@/features/contributions/NewContributionPag
 import { NewProposalPage } from '@/features/proposals/NewProposalPage'
 import { ProposalDetailPage } from '@/features/proposals/ProposalDetailPage'
 import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
-import { PortfolioPage } from '@/pages/PortfolioPage'
+import { PortfolioPage } from '@/features/portfolio/PortfolioPage'
 import { ExplorePage } from '@/pages/ExplorePage'
 import { AdminPage } from '@/pages/admin/AdminPage'
 import { ProfilePage } from '@/pages/ProfilePage'
