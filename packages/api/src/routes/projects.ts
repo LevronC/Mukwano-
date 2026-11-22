@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { httpRateLimit } from '../http-rate-limit-presets.js'
-import { authGuard } from '../hooks/auth-guard.js'
+import { httpRateLimit } from '../middleware/rate-limit-presets.js'
+import { authGuard } from '../middleware/auth-guard.js'
 import { ProjectService } from '../services/project.service.js'
 
 export const projectsRoute: FastifyPluginAsync = async (fastify) => {

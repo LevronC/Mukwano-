@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { AuthService } from '../../services/auth.service.js'
-import { authGuard } from '../../hooks/auth-guard.js'
-import { httpRateLimit } from '../../http-rate-limit-presets.js'
+import { authGuard } from '../../middleware/auth-guard.js'
+import { httpRateLimit } from '../../middleware/rate-limit-presets.js'
 
 export const verifyEmailRoute: FastifyPluginAsync = async (fastify) => {
   const authService = new AuthService(fastify)

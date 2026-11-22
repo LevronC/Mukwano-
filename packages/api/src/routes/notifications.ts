@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { authGuard } from '../hooks/auth-guard.js'
+import { authGuard } from '../middleware/auth-guard.js'
 
 export const notificationsRoute: FastifyPluginAsync = async (fastify) => {
   fastify.addHook('preHandler', authGuard)

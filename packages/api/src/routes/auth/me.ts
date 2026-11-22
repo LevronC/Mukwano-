@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { AuthService } from '../../services/auth.service.js'
-import { authGuard } from '../../hooks/auth-guard.js'
-import { requireStepUp } from '../../hooks/require-step-up.js'
+import { authGuard } from '../../middleware/auth-guard.js'
+import { requireStepUp } from '../../middleware/require-step-up.js'
 import { ValidationError } from '../../errors/http-errors.js'
 
 export const meRoute: FastifyPluginAsync = async (fastify) => {

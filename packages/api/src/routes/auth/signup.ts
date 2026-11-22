@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { httpRateLimit } from '../../http-rate-limit-presets.js'
+import { httpRateLimit } from '../../middleware/rate-limit-presets.js'
 import { AuthService } from '../../services/auth.service.js'
 
 export const signupRoute: FastifyPluginAsync = async (fastify) => {

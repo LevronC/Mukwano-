@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { ONBOARDING_COUNTRY_NAMES, ONBOARDING_SECTOR_LABELS } from '../constants/circle-choices.js'
-import { authGuard } from '../hooks/auth-guard.js'
-import { requireEmailVerified } from '../hooks/require-email-verified.js'
+import { authGuard } from '../middleware/auth-guard.js'
+import { requireEmailVerified } from '../middleware/require-email-verified.js'
 import { CircleService } from '../services/circle.service.js'
 
 const roleEnum = ['member', 'contributor', 'creator', 'admin']

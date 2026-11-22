@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { authGuard } from '../hooks/auth-guard.js'
+import { authGuard } from '../middleware/auth-guard.js'
 import { SupportService } from '../services/support.service.js'
 
 /** Authenticated users can submit support flags (admin triage via `/admin/support/flags`). */

@@ -6,7 +6,7 @@ const rateLimitPlugin: FastifyPluginAsync = fp(async (server) => {
   if (process.env.NODE_ENV === 'test') return
   await server.register(rateLimit, {
     max: 100,
-    timeWindow: '1 minute' // per-route overrides in `http-rate-limit-presets.ts`
+    timeWindow: '1 minute' // per-route overrides in `middleware/rate-limit-presets.ts`
   })
 })
 

@@ -1,8 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { httpRateLimit } from '../http-rate-limit-presets.js'
-import { authGuard } from '../hooks/auth-guard.js'
-import { requireEmailVerified } from '../hooks/require-email-verified.js'
-import { checkIdempotency, storeIdempotency } from '../hooks/idempotency.js'
+import { httpRateLimit } from '../middleware/rate-limit-presets.js'
+import { authGuard } from '../middleware/auth-guard.js'
+import { requireEmailVerified } from '../middleware/require-email-verified.js'
+import { checkIdempotency, storeIdempotency } from '../middleware/idempotency.js'
 import { ContributionService } from '../services/contribution.service.js'
 
 export const contributionsRoute: FastifyPluginAsync = async (fastify) => {
