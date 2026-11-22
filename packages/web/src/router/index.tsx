@@ -9,7 +9,7 @@ import { VerifyEmailRequiredPage } from '@/features/auth/VerifyEmailRequiredPage
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { SplashPage } from '@/pages/SplashPage'
-import { DashboardPage } from '@/pages/DashboardPage'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { CirclesListPage } from '@/pages/circles/CirclesListPage'
 import { NewCirclePage } from '@/pages/circles/NewCirclePage'
 import { CircleDetailPage } from '@/pages/circles/CircleDetailPage'

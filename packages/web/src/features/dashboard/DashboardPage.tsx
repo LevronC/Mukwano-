@@ -6,7 +6,7 @@ import { getErrorMessage } from '@/hooks/useApiError'
 import { getLocalTimeGreeting } from '@/lib/time-greeting'
 import { formatMoney } from '@/lib/utils'
 import { Progress } from '@/components/ui/progress'
-import { DashboardCurrencyConverter } from '@/components/dashboard/DashboardCurrencyConverter'
+import { DashboardCurrencyConverter } from '@/features/dashboard/DashboardCurrencyConverter'
 
 type ActivityItem = {
   id: string
