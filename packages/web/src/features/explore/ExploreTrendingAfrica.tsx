@@ -3,7 +3,7 @@ import {
   trendingAfrica,
   type TrendingCategory,
   type TrendingItem,
-} from '@/data/exploreEditorialData'
+} from '@/features/explore/exploreEditorialData'
 
 const FILTERS: Array<'All' | TrendingCategory> = ['All', 'Tech', 'Investment', 'Startup', 'Finance']
 

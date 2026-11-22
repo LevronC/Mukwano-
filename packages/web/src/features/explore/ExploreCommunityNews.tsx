@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { communityNews, type CommunityNewsItem, type CommunityNewsType } from '@/data/exploreEditorialData'
+import { communityNews, type CommunityNewsItem, type CommunityNewsType } from '@/features/explore/exploreEditorialData'
 
 const TYPE_LABEL: Record<CommunityNewsType, string> = {
   circle: 'Circle',
