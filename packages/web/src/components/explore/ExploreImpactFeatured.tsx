@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { getErrorMessage } from '@/hooks/useApiError'
-import { CircleShowcaseCard } from '@/components/circles/CircleShowcaseCard'
-import { CircleSectorFilterBar } from '@/components/circles/CircleSectorFilterBar'
-import type { ExploreCircleRow, SectorId } from '@/components/circles/circleShowcaseModel'
-import { enrichCircleForShowcase } from '@/components/circles/circleShowcaseModel'
+import { CircleShowcaseCard } from '@/features/circles/CircleShowcaseCard'
+import { CircleSectorFilterBar } from '@/features/circles/CircleSectorFilterBar'
+import type { ExploreCircleRow, SectorId } from '@/features/circles/circleShowcaseModel'
+import { enrichCircleForShowcase } from '@/features/circles/circleShowcaseModel'
 
 type ExploreImpactFeaturedProps = {
   circles: ExploreCircleRow[]
@@ -112,4 +112,4 @@ function StatBlock({ value, label }: { value: string; label: string }) {
   )
 }
 
-export type { ExploreCircleRow } from '@/components/circles/circleShowcaseModel'
+export type { ExploreCircleRow } from '@/features/circles/circleShowcaseModel'

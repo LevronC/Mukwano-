@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
-import { CIRCLE_COVER_PRESETS } from '@/components/circles/circleCoverPresets'
+import { CIRCLE_COVER_PRESETS } from '@/features/circles/circleCoverPresets'
 import { getErrorMessage } from '@/hooks/useApiError'
 import { flagEmojiForCountryName, ONBOARDING_COUNTRIES, ONBOARDING_SECTORS } from '@/lib/onboarding-display'
 

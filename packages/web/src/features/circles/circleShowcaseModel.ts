@@ -1,4 +1,4 @@
-import { CIRCLE_COVER_PRESETS } from '@/components/circles/circleCoverPresets'
+import { CIRCLE_COVER_PRESETS } from '@/features/circles/circleCoverPresets'
 
 export type SectorId = 'all' | 'healthcare' | 'education' | 'agriculture' | 'energy' | 'technology' | 'other'
 

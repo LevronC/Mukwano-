@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import type { EnrichedCircle } from '@/components/circles/circleShowcaseModel'
-import { progressPct, sectorLabel } from '@/components/circles/circleShowcaseModel'
+import type { EnrichedCircle } from '@/features/circles/circleShowcaseModel'
+import { progressPct, sectorLabel } from '@/features/circles/circleShowcaseModel'
 
 function formatMoney(amount: number, currency: string) {
   try {

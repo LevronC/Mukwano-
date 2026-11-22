@@ -6,7 +6,7 @@ import {
   Tractor,
   Zap,
 } from 'lucide-react'
-import type { SectorId } from '@/components/circles/circleShowcaseModel'
+import type { SectorId } from '@/features/circles/circleShowcaseModel'
 
 const SECTORS: {
   id: Exclude<SectorId, 'other'>

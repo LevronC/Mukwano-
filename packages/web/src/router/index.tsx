@@ -10,9 +10,9 @@ import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { SplashPage } from '@/pages/SplashPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { CirclesListPage } from '@/pages/circles/CirclesListPage'
-import { NewCirclePage } from '@/pages/circles/NewCirclePage'
-import { CircleDetailPage } from '@/pages/circles/CircleDetailPage'
+import { CirclesListPage } from '@/features/circles/CirclesListPage'
+import { NewCirclePage } from '@/features/circles/NewCirclePage'
+import { CircleDetailPage } from '@/features/circles/CircleDetailPage'
 import { NewContributionPage } from '@/pages/contributions/NewContributionPage'
 import { NewProposalPage } from '@/pages/proposals/NewProposalPage'
 import { ProposalDetailPage } from '@/pages/proposals/ProposalDetailPage'
@@ -29,7 +29,7 @@ import { OnboardingExploreSoloPage } from '@/features/onboarding/OnboardingExplo
 import { isOnboardingComplete } from '@/features/onboarding/onboarding-gate'
 import { TermsPage } from '@/pages/legal/TermsPage'
 import { PrivacyPage } from '@/pages/legal/PrivacyPage'
-import { JoinByCodePage } from '@/pages/circles/JoinByCodePage'
+import { JoinByCodePage } from '@/features/circles/JoinByCodePage'
 
 function ProtectedLayout() {
   const { user, loading } = useAuth()

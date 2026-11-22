@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PENDING_INVITE_KEY } from '@/pages/circles/JoinByCodePage'
+import { PENDING_INVITE_KEY } from '@/features/circles/JoinByCodePage'
 
 export function OnboardingCompletePage() {
   const [pendingInviteCode, setPendingInviteCode] = useState<string | null>(null)
