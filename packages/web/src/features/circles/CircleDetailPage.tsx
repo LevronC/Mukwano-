@@ -5,29 +5,13 @@ import { toast } from 'sonner'
 import { api } from '@/api/client'
 import { getErrorMessage } from '@/hooks/useApiError'
 import { flagEmojiForCountryName } from '@/lib/onboarding-display'
+import type { CircleMember, CircleOverview } from './circleDetail.types'
+import { CircleContributionsTab } from './tabs/CircleContributionsTab'
+import { CircleOverviewTab } from './tabs/CircleOverviewTab'
+import { CircleProjectsTab } from './tabs/CircleProjectsTab'
+import { CircleProposalsTab } from './tabs/CircleProposalsTab'
 
 const TABS = ['overview', 'contributions', 'proposals', 'projects'] as const
-
-type CircleOverview = {
-  name?: string
-  status?: string
-  description?: string
-  country?: string | null
-  sector?: string | null
-  membershipRole?: string | null
-  coverImageUrl?: string | null
-  isPublic?: boolean
-  inviteCode?: string | null
-} & Record<string, unknown>
-
-type CircleMember = {
-  userId: string
-  role: string
-  user?: {
-    displayName?: string
-    email?: string
-  }
-}
 
 function CircleMetaChips({ country, sector }: { country?: string | null; sector?: string | null }) {
   if (!country && !sector) return null
@@ -393,299 +377,41 @@ export function CircleDetailPage() {
 
       {/* Overview */}
       {tab === 'overview' && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="mukwano-card p-6">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-widest label-font mb-2" style={{ color: 'var(--mk-muted)' }}>Status</p>
-            <p className="text-xl font-semibold capitalize" style={{ color: 'var(--mk-white)' }}>{circle?.status ?? '–'}</p>
-          </div>
-          <div className="mukwano-card p-6">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-widest label-font mb-2" style={{ color: 'var(--mk-muted)' }}>Members</p>
-            <p className="text-xl font-semibold" style={{ color: 'var(--mk-white)' }}>{members?.length ?? 0}</p>
-          </div>
-          <div className="mukwano-card p-6 sm:col-span-2">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-widest label-font mb-2" style={{ color: 'var(--mk-muted)' }}>Governance</p>
-            <p className="text-sm" style={{ color: 'var(--mk-muted)' }}>All balance mutations, vote counts, and permission checks are enforced server-side. No single member can override governance in the UI.</p>
-          </div>
-          {isAdmin && (
-            <div className="mukwano-card p-6 sm:col-span-2">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-widest label-font mb-3" style={{ color: 'var(--mk-muted)' }}>
-                Pending Join Requests ({joinRequests?.length ?? 0})
-              </p>
-              {(joinRequests ?? []).length === 0 ? (
-                <p className="text-sm" style={{ color: 'var(--mk-muted)' }}>No pending requests.</p>
-              ) : (
-                <div className="space-y-2">
-                  {(joinRequests ?? []).map((request) => (
-                    <div key={request.userId} className="flex items-center justify-between rounded-xl px-3 py-2" style={{ background: 'var(--mk-navy2)' }}>
-                      <div>
-                        <p className="text-sm font-semibold" style={{ color: 'var(--mk-white)' }}>{request.user?.displayName ?? 'User'}</p>
-                        <p className="text-xs" style={{ color: 'var(--mk-muted)' }}>{request.user?.email}</p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          className="mukwano-btn mukwano-btn-primary rounded-xl px-3 py-1.5 text-xs"
-                          onClick={() => approveJoinRequest.mutate(request.userId)}
-                          disabled={approveJoinRequest.isPending}
-                        >
-                          Approve
-                        </button>
-                        <button
-                          className="mukwano-btn mukwano-btn-danger rounded-xl px-3 py-1.5 text-xs"
-                          onClick={() => rejectJoinRequest.mutate(request.userId)}
-                          disabled={rejectJoinRequest.isPending}
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          {canPromoteToAdmin && (
-            <div className="mukwano-card p-6 sm:col-span-2">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-widest label-font mb-3" style={{ color: 'var(--mk-muted)' }}>
-                Promote to Admin
-              </p>
-              <div className="space-y-2">
-                {(members ?? [])
-                  .filter((member) => member.role !== 'creator' && member.role !== 'admin')
-                  .map((member) => (
-                    <div key={member.userId} className="flex items-center justify-between rounded-xl px-3 py-2" style={{ background: 'var(--mk-navy2)' }}>
-                      <div>
-                        <p className="text-sm font-semibold" style={{ color: 'var(--mk-white)' }}>{member.user?.displayName ?? 'Member'}</p>
-                        <p className="text-xs capitalize" style={{ color: 'var(--mk-muted)' }}>{member.role}</p>
-                      </div>
-                      <button
-                        className="mukwano-btn mukwano-btn-primary rounded-xl px-3 py-1.5 text-xs"
-                        onClick={() => promoteToAdmin.mutate(member.userId)}
-                        disabled={promoteToAdmin.isPending}
-                      >
-                        Promote
-                      </button>
-                    </div>
-                  ))}
-                {(members ?? []).filter((member) => member.role !== 'creator' && member.role !== 'admin').length === 0 ? (
-                  <p className="text-sm" style={{ color: 'var(--mk-muted)' }}>No eligible members to promote.</p>
-                ) : null}
-              </div>
-            </div>
-          )}
-          {isAdmin && (
-            <div className="mukwano-card p-6 sm:col-span-2">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-widest label-font mb-3" style={{ color: 'var(--mk-muted)' }}>
-                Invite Members
-              </p>
-              {circle?.inviteCode ? (
-                <>
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <code
-                      className="flex-1 rounded-xl px-4 py-2.5 text-sm font-mono truncate"
-                      style={{ background: 'var(--mk-navy2)', color: 'var(--mk-gold)' }}
-                    >
-                      {window.location.origin}/join/{circle.inviteCode}
-                    </code>
-                    <button
-                      className="mukwano-btn mukwano-btn-primary rounded-xl px-4 py-2 text-xs font-semibold shrink-0"
-                      onClick={copyInviteLink}
-                    >
-                      {copied ? 'Copied!' : 'Copy link'}
-                    </button>
-                    <button
-                      className="mukwano-btn rounded-xl px-4 py-2 text-xs font-semibold shrink-0"
-                      style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--mk-muted)' }}
-                      onClick={() => regenerateCode.mutate()}
-                      disabled={regenerateCode.isPending}
-                      title="Generate a new link — old link stops working"
-                    >
-                      Regenerate
-                    </button>
-                  </div>
-                  <p className="mt-2 text-xs" style={{ color: 'var(--mk-muted)' }}>
-                    Share this link with anyone you want to invite. Regenerating immediately invalidates the old link.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm mb-4" style={{ color: 'var(--mk-muted)' }}>
-                    Generate a shareable invite link so others can join this circle directly.
-                  </p>
-                  <button
-                    className="mukwano-btn mukwano-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold flex items-center gap-2"
-                    onClick={() => regenerateCode.mutate()}
-                    disabled={regenerateCode.isPending}
-                  >
-                    <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>link</span>
-                    {regenerateCode.isPending ? 'Generating…' : 'Generate invite link'}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-          {isAdmin && (
-            <div className="mukwano-card p-6 sm:col-span-2">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-widest label-font mb-3" style={{ color: 'var(--mk-muted)' }}>
-                Circle Visibility
-              </p>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-semibold" style={{ color: 'var(--mk-white)' }}>
-                    {circle?.isPublic ? 'Public — visible in Explore' : 'Private — invite only'}
-                  </p>
-                  <p className="mt-1 text-xs max-w-sm" style={{ color: 'var(--mk-muted)' }}>
-                    {circle?.isPublic
-                      ? 'Anyone can discover and request to join this circle.'
-                      : 'Only members with a direct link can see this circle.'}
-                  </p>
-                </div>
-                <button
-                  className="mukwano-btn rounded-xl px-4 py-2 text-xs font-semibold transition-colors"
-                  style={
-                    circle?.isPublic
-                      ? { background: 'rgba(248,113,113,0.12)', color: '#f87171', border: '1px solid rgba(248,113,113,0.3)' }
-                      : { background: 'rgba(74,222,128,0.12)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.3)' }
-                  }
-                  onClick={() => updatePrivacy.mutate(!circle?.isPublic)}
-                  disabled={updatePrivacy.isPending}
-                >
-                  {circle?.isPublic ? 'Make Private' : 'Make Public'}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        <CircleOverviewTab
+          circle={circle}
+          members={members}
+          joinRequests={joinRequests}
+          isAdmin={isAdmin}
+          canPromoteToAdmin={canPromoteToAdmin}
+          copied={copied}
+          copyInviteLink={copyInviteLink}
+          approveJoinRequest={approveJoinRequest}
+          rejectJoinRequest={rejectJoinRequest}
+          promoteToAdmin={promoteToAdmin}
+          regenerateCode={regenerateCode}
+          updatePrivacy={updatePrivacy}
+        />
       )}
 
       {/* Contributions */}
       {tab === 'contributions' && (
-        <div className="space-y-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold" style={{ color: 'var(--mk-white)' }}>Contributions</h2>
-              <p className="mt-1 text-xs max-w-xl" style={{ color: 'var(--mk-muted)' }}>
-                Verified amounts are written to an append-only ledger on the server. Reject keeps the row with status rejected — records are not deleted.
-              </p>
-            </div>
-            <Link
-              to={`/circles/${id}/contributions/new`}
-              className="mukwano-btn mukwano-btn-primary flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold"
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>add</span>
-              New
-            </Link>
-          </div>
-          {(contributions ?? []).length === 0 ? (
-            <div className="rounded-2xl p-10 text-center" style={{ background: 'var(--mk-navy2)' }}>
-              <p className="font-medium" style={{ color: 'var(--mk-muted)' }}>No contributions yet.</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {(contributions ?? []).map((c) => (
-                <div key={c.id} className="mukwano-card p-5">
-                  <div className="flex items-center justify-between">
-                    <p className="font-semibold" style={{ color: 'var(--mk-white)' }}>
-                      {c.amount} {c.currency ?? 'USD'}
-                    </p>
-                    <span
-                      className="rounded-full px-3 py-1 text-[0.625rem] font-bold uppercase tracking-widest label-font"
-                      style={
-                        c.status === 'verified'
-                          ? { background: '#c9eadb', color: '#2f4c42' }
-                          : { background: '#ffdcbb', color: '#6b3f00' }
-                      }
-                    >
-                      {c.status}
-                    </span>
-                  </div>
-                  {isAdmin && c.status === 'pending' && (
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        className="mukwano-btn mukwano-btn-primary rounded-xl px-4 py-2 text-xs"
-                        onClick={() => verifyContribution.mutate(c.id)}
-                        disabled={verifyContribution.isPending}
-                      >
-                        Verify
-                      </button>
-                      <button
-                        className="mukwano-btn mukwano-btn-danger rounded-xl px-4 py-2 text-xs"
-                        onClick={() => rejectContribution.mutate(c.id)}
-                        disabled={rejectContribution.isPending}
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <CircleContributionsTab
+          id={id}
+          contributions={contributions}
+          isAdmin={isAdmin}
+          verifyContribution={verifyContribution}
+          rejectContribution={rejectContribution}
+        />
       )}
 
       {/* Proposals */}
       {tab === 'proposals' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold" style={{ color: 'var(--mk-white)' }}>Proposals</h2>
-            <Link
-              to={`/circles/${id}/proposals/new`}
-              className="mukwano-btn mukwano-btn-primary flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold"
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>add</span>
-              New
-            </Link>
-          </div>
-          {(proposals ?? []).length === 0 ? (
-            <div className="rounded-2xl p-10 text-center" style={{ background: 'var(--mk-navy2)' }}>
-              <p className="font-medium" style={{ color: 'var(--mk-muted)' }}>No proposals yet.</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {(proposals ?? []).map((p) => (
-                <Link
-                  key={p.id}
-                  to={`/circles/${id}/proposals/${p.id}`}
-                  className="mukwano-card group flex items-center justify-between p-5 transition-all hover:-translate-y-0.5 hover:shadow-ambient"
-                >
-                  <div>
-                    <p className="font-semibold group-hover:text-[var(--mk-gold)] transition-colors" style={{ color: 'var(--mk-white)' }}>{p.title}</p>
-                    <p className="text-xs mt-0.5 label-font capitalize" style={{ color: 'var(--mk-muted)' }}>{p.status}</p>
-                  </div>
-                  <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--mk-muted)' }}>chevron_right</span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+        <CircleProposalsTab id={id} proposals={proposals} />
       )}
 
       {/* Projects */}
       {tab === 'projects' && (
-        <div className="space-y-4">
-          <h2 className="text-xl font-semibold" style={{ color: 'var(--mk-white)' }}>Projects</h2>
-          {(projects ?? []).length === 0 ? (
-            <div className="rounded-2xl p-10 text-center" style={{ background: 'var(--mk-navy2)' }}>
-              <p className="font-medium" style={{ color: 'var(--mk-muted)' }}>No projects yet. Projects are created from approved proposals.</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {(projects ?? []).map((p) => (
-                <Link
-                  key={p.id}
-                  to={`/circles/${id}/projects/${p.id}`}
-                  className="mukwano-card group flex items-center justify-between p-5 transition-all hover:-translate-y-0.5 hover:shadow-ambient"
-                >
-                  <div>
-                    <p className="font-semibold group-hover:text-[var(--mk-gold)] transition-colors" style={{ color: 'var(--mk-white)' }}>{p.title}</p>
-                    <p className="text-xs mt-0.5 label-font capitalize" style={{ color: 'var(--mk-muted)' }}>{p.status}</p>
-                  </div>
-                  <span className="material-symbols-outlined" style={{ fontSize: '18px', color: 'var(--mk-muted)' }}>chevron_right</span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+        <CircleProjectsTab id={id} projects={projects} />
       )}
     </div>
   )
