@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { Suspense, lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import { Navigate, Outlet, createBrowserRouter, useLocation, type RouteObject } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { RootLayout } from '@/components/theme/RootLayout'
@@ -7,11 +7,22 @@ import { isOnboardingComplete } from '@/features/onboarding/onboarding-gate'
 
 /**
  * Route-level code splitting: each page (and heavy libraries such as recharts or
- * framer-motion) is downloaded the first time its route matches. The router waits
- * for the chunk before switching pages, so the current page stays on screen.
+ * framer-motion) is downloaded the first time its route renders. Navigation still
+ * commits immediately; the page area shows the loading state until its chunk arrives.
  */
+type LazyPage = LazyExoticComponent<ComponentType> & { preload: () => Promise<ComponentType> }
+
 function lazyPage<M>(load: () => Promise<M>, pick: (module: M) => ComponentType) {
-  return async () => ({ Component: pick(await load()) })
+  const preload = () => load().then(pick)
+  const Page: LazyPage = Object.assign(
+    lazy(() => preload().then((Component) => ({ default: Component }))),
+    { preload }
+  )
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <Page />
+    </Suspense>
+  )
 }
 
 function RouteLoading() {
@@ -61,22 +72,21 @@ function OnboardingRequiredLayout() {
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
-    hydrateFallbackElement: <RouteLoading />,
     children: [
-      { index: true, lazy: lazyPage(() => import('@/features/landing/SplashPage'), (m) => m.SplashPage) },
-      { path: 'login', lazy: lazyPage(() => import('@/features/auth/LoginPage'), (m) => m.LoginPage) },
-      { path: 'signup', lazy: lazyPage(() => import('@/features/auth/SignupPage'), (m) => m.SignupPage) },
-      { path: 'verify-email', lazy: lazyPage(() => import('@/features/auth/VerifyEmailPage'), (m) => m.VerifyEmailPage) },
-      { path: 'forgot-password', lazy: lazyPage(() => import('@/features/auth/ForgotPasswordPage'), (m) => m.ForgotPasswordPage) },
-      { path: 'reset-password', lazy: lazyPage(() => import('@/features/auth/ResetPasswordPage'), (m) => m.ResetPasswordPage) },
-      { path: 'explore', lazy: lazyPage(() => import('@/features/explore/ExplorePage'), (m) => m.ExplorePage) },
-      { path: 'join/:code', lazy: lazyPage(() => import('@/features/circles/JoinByCodePage'), (m) => m.JoinByCodePage) },
-      { path: 'terms', lazy: lazyPage(() => import('@/features/legal/TermsPage'), (m) => m.TermsPage) },
-      { path: 'privacy', lazy: lazyPage(() => import('@/features/legal/PrivacyPage'), (m) => m.PrivacyPage) },
+      { index: true, element: lazyPage(() => import('@/features/landing/SplashPage'), (m) => m.SplashPage) },
+      { path: 'login', element: lazyPage(() => import('@/features/auth/LoginPage'), (m) => m.LoginPage) },
+      { path: 'signup', element: lazyPage(() => import('@/features/auth/SignupPage'), (m) => m.SignupPage) },
+      { path: 'verify-email', element: lazyPage(() => import('@/features/auth/VerifyEmailPage'), (m) => m.VerifyEmailPage) },
+      { path: 'forgot-password', element: lazyPage(() => import('@/features/auth/ForgotPasswordPage'), (m) => m.ForgotPasswordPage) },
+      { path: 'reset-password', element: lazyPage(() => import('@/features/auth/ResetPasswordPage'), (m) => m.ResetPasswordPage) },
+      { path: 'explore', element: lazyPage(() => import('@/features/explore/ExplorePage'), (m) => m.ExplorePage) },
+      { path: 'join/:code', element: lazyPage(() => import('@/features/circles/JoinByCodePage'), (m) => m.JoinByCodePage) },
+      { path: 'terms', element: lazyPage(() => import('@/features/legal/TermsPage'), (m) => m.TermsPage) },
+      { path: 'privacy', element: lazyPage(() => import('@/features/legal/PrivacyPage'), (m) => m.PrivacyPage) },
       {
         element: <ProtectedLayout />,
         children: [
-          { path: 'verify-email-required', lazy: lazyPage(() => import('@/features/auth/VerifyEmailRequiredPage'), (m) => m.VerifyEmailRequiredPage) },
+          { path: 'verify-email-required', element: lazyPage(() => import('@/features/auth/VerifyEmailRequiredPage'), (m) => m.VerifyEmailRequiredPage) },
           {
             element: <VerifiedLayout />,
             children: [
@@ -84,27 +94,27 @@ export const routes: RouteObject[] = [
                 element: <OnboardingOnlyLayout />,
                 children: [
                   { path: 'onboarding', element: <Navigate replace to="/onboarding/sector" /> },
-                  { path: 'onboarding/sector', lazy: lazyPage(() => import('@/features/onboarding/OnboardingSectorPage'), (m) => m.OnboardingSectorPage) },
-                  { path: 'onboarding/country', lazy: lazyPage(() => import('@/features/onboarding/OnboardingCountryPage'), (m) => m.OnboardingCountryPage) },
-                  { path: 'onboarding/usa-state', lazy: lazyPage(() => import('@/features/onboarding/OnboardingUsaStatePage'), (m) => m.OnboardingUsaStatePage) },
-                  { path: 'onboarding/explore-circles', lazy: lazyPage(() => import('@/features/onboarding/OnboardingExploreSoloPage'), (m) => m.OnboardingExploreSoloPage) },
-                  { path: 'onboarding/complete', lazy: lazyPage(() => import('@/features/onboarding/OnboardingCompletePage'), (m) => m.OnboardingCompletePage) }
+                  { path: 'onboarding/sector', element: lazyPage(() => import('@/features/onboarding/OnboardingSectorPage'), (m) => m.OnboardingSectorPage) },
+                  { path: 'onboarding/country', element: lazyPage(() => import('@/features/onboarding/OnboardingCountryPage'), (m) => m.OnboardingCountryPage) },
+                  { path: 'onboarding/usa-state', element: lazyPage(() => import('@/features/onboarding/OnboardingUsaStatePage'), (m) => m.OnboardingUsaStatePage) },
+                  { path: 'onboarding/explore-circles', element: lazyPage(() => import('@/features/onboarding/OnboardingExploreSoloPage'), (m) => m.OnboardingExploreSoloPage) },
+                  { path: 'onboarding/complete', element: lazyPage(() => import('@/features/onboarding/OnboardingCompletePage'), (m) => m.OnboardingCompletePage) }
                 ]
               },
               {
                 element: <OnboardingRequiredLayout />,
                 children: [
-                  { path: 'dashboard', lazy: lazyPage(() => import('@/features/dashboard/DashboardPage'), (m) => m.DashboardPage) },
-                  { path: 'circles', lazy: lazyPage(() => import('@/features/circles/CirclesListPage'), (m) => m.CirclesListPage) },
-                  { path: 'circles/new', lazy: lazyPage(() => import('@/features/circles/NewCirclePage'), (m) => m.NewCirclePage) },
-                  { path: 'circles/:id', lazy: lazyPage(() => import('@/features/circles/CircleDetailPage'), (m) => m.CircleDetailPage) },
-                  { path: 'circles/:id/contributions/new', lazy: lazyPage(() => import('@/features/contributions/NewContributionPage'), (m) => m.NewContributionPage) },
-                  { path: 'circles/:id/proposals/new', lazy: lazyPage(() => import('@/features/proposals/NewProposalPage'), (m) => m.NewProposalPage) },
-                  { path: 'circles/:id/proposals/:pid', lazy: lazyPage(() => import('@/features/proposals/ProposalDetailPage'), (m) => m.ProposalDetailPage) },
-                  { path: 'circles/:id/projects/:projId', lazy: lazyPage(() => import('@/features/projects/ProjectDetailPage'), (m) => m.ProjectDetailPage) },
-                  { path: 'portfolio', lazy: lazyPage(() => import('@/features/portfolio/PortfolioPage'), (m) => m.PortfolioPage) },
-                  { path: 'admin', lazy: lazyPage(() => import('@/features/admin/AdminPage'), (m) => m.AdminPage) },
-                  { path: 'profile', lazy: lazyPage(() => import('@/features/profile/ProfilePage'), (m) => m.ProfilePage) }
+                  { path: 'dashboard', element: lazyPage(() => import('@/features/dashboard/DashboardPage'), (m) => m.DashboardPage) },
+                  { path: 'circles', element: lazyPage(() => import('@/features/circles/CirclesListPage'), (m) => m.CirclesListPage) },
+                  { path: 'circles/new', element: lazyPage(() => import('@/features/circles/NewCirclePage'), (m) => m.NewCirclePage) },
+                  { path: 'circles/:id', element: lazyPage(() => import('@/features/circles/CircleDetailPage'), (m) => m.CircleDetailPage) },
+                  { path: 'circles/:id/contributions/new', element: lazyPage(() => import('@/features/contributions/NewContributionPage'), (m) => m.NewContributionPage) },
+                  { path: 'circles/:id/proposals/new', element: lazyPage(() => import('@/features/proposals/NewProposalPage'), (m) => m.NewProposalPage) },
+                  { path: 'circles/:id/proposals/:pid', element: lazyPage(() => import('@/features/proposals/ProposalDetailPage'), (m) => m.ProposalDetailPage) },
+                  { path: 'circles/:id/projects/:projId', element: lazyPage(() => import('@/features/projects/ProjectDetailPage'), (m) => m.ProjectDetailPage) },
+                  { path: 'portfolio', element: lazyPage(() => import('@/features/portfolio/PortfolioPage'), (m) => m.PortfolioPage) },
+                  { path: 'admin', element: lazyPage(() => import('@/features/admin/AdminPage'), (m) => m.AdminPage) },
+                  { path: 'profile', element: lazyPage(() => import('@/features/profile/ProfilePage'), (m) => m.ProfilePage) }
                 ]
               }
             ]
