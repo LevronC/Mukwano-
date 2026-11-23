@@ -59,13 +59,17 @@ export class AzureBlobStorageAdapter implements StorageAdapter {
     return { downloadUrl, expiresInSeconds: DOWNLOAD_TTL_S }
   }
 
-  /** Ensures the container exists (call once at startup). */
+  /**
+   * Ensures the container exists (call once at startup).
+   * Created private: every upload/download goes through a short-lived SAS URL, and
+   * requesting public access fails on accounts with anonymous blob access disabled.
+   */
   async ensureContainer(): Promise<void> {
     const client = new BlobServiceClient(
       `https://${this.accountName}.blob.core.windows.net`,
       this.credential
     )
     const container = client.getContainerClient(this.containerName)
-    await container.createIfNotExists({ access: 'blob' })
+    await container.createIfNotExists()
   }
 }
