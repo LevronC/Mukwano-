@@ -28,7 +28,7 @@ Members form **Circles**, submit contributions, vote on proposals, and execute f
 packages/
 ├── web/                         FRONTEND — React + Vite (port 5173)
 │   └── src/
-│       ├── router/index.tsx     every URL → page
+│       ├── router/index.tsx     every URL → page (lazy-loaded per route)
 │       ├── features/<feature>/  auth, onboarding, dashboard, circles, contributions,
 │       │                        proposals, projects, portfolio, explore, profile,
 │       │                        admin, notifications, landing, legal

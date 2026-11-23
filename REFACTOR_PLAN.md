@@ -494,7 +494,40 @@ The original analysis is kept below for the record.
 - **Effect today:** if port 5173 is busy, `vite` silently moves to 5174 instead of failing (Playwright's `reuseExistingServer` would then talk to whatever holds 5173). `vite preview` serves on 4173 without the `/api` proxy. Production `vite build` output is identical under either file (same plugins and alias).
 - **Fix (applied in `57db733`):** delete `packages/web/vite.config.js` (and the already-untracked local `.d.ts`), then confirm `loadConfigFromFile` resolves `vite.config.ts`.
 
-### K2 — Azure Blob storage rejects access when `DEMO_MODE=false` — ⚠️ UNRESOLVED
-- **What:** with `DEMO_MODE=false` and the Azure credentials in `packages/api/.env`, API startup fails in `AzureBlobStorageAdapter.ensureContainer()` (`packages/api/src/integrations/storage/azure-blob.storage.ts`, called from `plugins/demo-mode.ts`) with `Public access is not permitted on this storage account.`
-- **Pre-existing:** reproduced identically on the pre-refactor code via `git stash` during Phase 2 (C7). It is a storage-account/permission configuration issue, not a code regression.
-- **Scope:** not addressed here. No Azure permissions, credentials, or storage implementation were changed. `DEMO_MODE=true` (local dev, CI, E2E) is unaffected.
+### K2 — Azure Blob storage rejects access when `DEMO_MODE=false` — 🟡 FIXED IN CODE, LIVE VALIDATION PENDING
+- **Symptom:** with `DEMO_MODE=false`, API startup fails in `AzureBlobStorageAdapter.ensureContainer()` (`packages/api/src/integrations/storage/azure-blob.storage.ts`, called from `plugins/demo-mode.ts`) with `Public access is not permitted on this storage account.` This predates the refactor (reproduced on pre-refactor code).
+- **Root cause (application code):** `ensureContainer()` called `createIfNotExists({ access: 'blob' })`, which sends `x-ms-blob-public-access: blob`. That asks Azure to make the container anonymously readable. The storage account has anonymous blob access disabled (the secure setting), so Azure rejects the request with `409 PublicAccessNotPermitted`, and that error aborts plugin registration. Public access was never needed: uploads use a `cw` SAS (15 min) and downloads a read-only `r` SAS (5 min), both HTTPS-only, issued only after the service's ownership/admin checks.
+- **Live account state (read-only probe, 2026-11-23):** StorageV2 / Standard_LRS. Container `mukwano-proofs` **exists and is private**. No account changes are required or were made.
+- **Fix:** `86f38c2`. `ensureContainer()` now calls `createIfNotExists()` without `access`, so the container is created private. Blob names, paths, SAS scopes, env var names and API contracts are unchanged.
+- **Tests:** `34f2ee5` adds `packages/api/test/unit/integrations/azure-blob.storage.test.ts`. It simulates an account with anonymous access disabled and fails on the old code with `409 PublicAccessNotPermitted`. On the new code it passes, and it pins the `cw` / `r` SAS scopes using real SAS signing.
+- **Why still open:** live validation against the real account was not performed. The call that would confirm it (`createIfNotExists()` on the existing private container, which is a no-op returning `ContainerAlreadyExists`) was blocked by the session's safety policy for live external resources. Per instructions, this is not marked resolved on mocked tests alone.
+- **To close:** with explicit approval, start the API with `DEMO_MODE=false` (or run `ensureContainer()` directly) against the account and confirm startup completes and the container stays private. Production currently reports `demoMode: true` (`GET /api/v1/config`), so the live site does not exercise this path.
+
+### K3 — Browser proof upload to Azure (non-demo) is not functional — ⚠️ OPEN (pre-existing)
+Found while tracing K2; not changed here. In `packages/web/src/features/contributions/NewContributionPage.tsx` the browser `PUT`s the file straight to the SAS URL:
+1. **No CORS rule on the storage account** (live probe: `cors: []`). Browsers block the cross-origin `PUT`. **Required Azure change (needs approval):** add a Blob service CORS rule allowing origin(s) `https://<web domain>` (and `http://localhost:5173` for dev), methods `PUT, GET, OPTIONS`, headers `content-type, x-ms-blob-type`, exposed headers `etag`.
+2. **Missing `x-ms-blob-type: BlockBlob` header**, which Azure Put Blob requires (`400 MissingRequiredHeader`).
+3. **Upload response not checked**, so a failed upload still records a `ProofDocument` pointing at a missing blob.
+
+Items 2–3 are small frontend changes. They were not made because they cannot be validated without item 1, and checking the response would also fail demo-mode uploads (the local adapter URL `/local-uploads/…` has no handler).
+
+### K4 — Frontend bundle > 500 kB — ✅ RESOLVED (`76408fb`, `345e587`)
+- **Investigation:** a single 1,257 kB chunk. Sourcemap attribution showed recharts plus its d3/lodash/react-smooth/decimal.js dependencies at about 390 kB (32%), react-dom 175 kB, framer-motion + motion-dom 118 kB, react-router 90 kB, Sentry 70 kB. recharts is used only by Dashboard (currency converter), Portfolio and Admin; framer-motion only by the landing page. No duplicate dependency versions found. No lazy loading existed.
+- **Change:** every page in `packages/web/src/router/index.tsx` loads through `lazyPage(() => import('@/features/…'), (m) => m.Page)`, which is `React.lazy` inside `<Suspense>` with the app's existing `Loading...` state. Layouts and auth/onboarding gates stay eager. A first attempt using React Router's `lazy` route property (`76408fb`) delayed URL changes until the chunk loaded; the existing D3 E2E test caught this, and `345e587` switched to `React.lazy` so navigation commits immediately, as before.
+- **Measured (production build, Chromium, initial JS actually downloaded):**
+
+| Route | Before | After | Change |
+|---|---|---|---|
+| `/` landing | 1,227.9 kB | 620.9 kB | −49% |
+| `/login` | 1,227.9 kB | 445.5 kB | −64% |
+| `/dashboard` | 1,227.9 kB | 841.7 kB | −31% |
+| `/portfolio` | 1,227.9 kB | 858.3 kB | −30% |
+| `/circles` | 1,227.9 kB | 457.6 kB | −63% |
+| `/explore` | 1,227.9 kB | 477.3 kB | −61% |
+
+  Total JS 1,227.9 → 1,239.2 kB (+0.9% chunk overhead); chunks 1 → 39; largest 1,257 → 420.6 kB; size warning gone without raising `chunkSizeWarningLimit`.
+- **Behaviour parity:** 18 browser checks (auth redirects for anonymous/unverified/un-onboarded/non-admin users, deep links, refresh, nav clicks, back button, logout, unknown URL, admin charts) give identical outcomes before and after.
+- **Left out on purpose:** lazy-loading the currency converter inside Dashboard (would remove recharts from `/dashboard` initial load but adds a loading state inside an already-rendered page); manual vendor chunking (no measured benefit beyond route splitting).
+
+### K5 — No custom 404 page — ℹ️ OPEN (pre-existing)
+Unknown URLs render React Router's default "Unexpected Application Error! 404 Not Found" screen (same before and after K4).

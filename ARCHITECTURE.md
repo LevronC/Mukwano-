@@ -24,7 +24,7 @@ packages/
 │   ├── vite.config.ts                     dev/preview server on 5173 (strict) + /api proxy
 │   └── src/
 │       ├── main.tsx                       React root: QueryClient, AuthProvider, RouterProvider
-│       ├── router/index.tsx               every URL → page, plus auth/verified/onboarding gates
+│       ├── router/index.tsx               every URL → page (code-split per route), plus auth/verified/onboarding gates
 │       ├── features/                      one folder per product feature
 │       │   ├── auth/                      LoginPage, SignupPage, Forgot/ResetPasswordPage, VerifyEmail*, VerifyEmailBanner, AuthContext
 │       │   ├── onboarding/                Onboarding{Sector,Country,UsaState,ExploreSolo,Complete}Page, onboarding-gate
@@ -148,7 +148,7 @@ Errors are always `{ error: { code, message, field, status } }` (`app.ts` `setEr
 |---|---|---|
 | Stripe Checkout + webhook verification | `integrations/payments/stripe.payment.ts` (`StripePaymentAdapter`, `DemoPaymentAdapter`) | `plugins/demo-mode.ts` (`DEMO_MODE`) |
 | Escrow rails (placeholder) | `integrations/payments/escrow.adapter.ts` | same |
-| Proof-document storage | `integrations/storage/azure-blob.storage.ts`, `storage.adapter.ts` (local) | same |
+| Proof-document storage (private container; access only via short-lived SAS URLs) | `integrations/storage/azure-blob.storage.ts`, `storage.adapter.ts` (local) | same |
 | Notifications transport | `integrations/notifications/notification.adapter.ts` | same |
 | Transactional email (Resend) | `integrations/email/email.service.ts` | `plugins/email.ts` |
 | FX rates (fawazahmed0 currency API) | `services/exchange.service.ts` | always |
@@ -167,7 +167,7 @@ With `DEMO_MODE=true`, demo adapters are used; all governance logic is identical
 ## 8. Framework conventions
 
 - **Vite:** `index.html` → `src/main.tsx`; `@/` aliases `src/` (`vite.config.ts`, `tsconfig.app.json`). `vite.config.ts` is the only and authoritative Vite config: dev and preview both run on port 5173 with `strictPort` (they fail rather than switch ports) and proxy `/api` to `:4000`. A stale compiled `vite.config.js` that used to shadow it was removed in `57db733`.
-- **React Router 7:** a single `createBrowserRouter` table in `src/router/index.tsx`; nested layout routes implement the gates (`ProtectedLayout` → `VerifiedLayout` → `OnboardingOnlyLayout` / `OnboardingRequiredLayout`).
+- **React Router 7:** a single `createBrowserRouter` table in `src/router/index.tsx`; nested layout routes implement the gates (`ProtectedLayout` → `VerifiedLayout` → `OnboardingOnlyLayout` / `OnboardingRequiredLayout`). Pages are code-split: `lazyPage(() => import('@/features/…'), (m) => m.Page)` wraps `React.lazy` in `<Suspense>`, so each page (and recharts/framer-motion) downloads on first visit while layouts and gates stay eager. `src/router/router.test.ts` pins the URL → page table.
 - **Fastify:** every module is a plugin registered in `app.ts` with a prefix; shared concerns use `fastify-plugin` so decorators (`app.prisma`, `app.paymentAdapter`, …) are visible app-wide. Imports use `.js` suffixes (ESM).
 - **Deployment:** API on Vercel (`packages/api/api/index.ts`, Root Directory `packages/api`) or Railway (`node packages/api/dist/server.js`); web on Vercel (root `vercel.json`, output `packages/web/dist`).
 
@@ -183,5 +183,8 @@ With `DEMO_MODE=true`, demo adapters are used; all governance logic is identical
 
 ## 10. Known issues
 
-- ✅ **Resolved — stale `packages/web/vite.config.js`:** removed in `57db733`; `vite.config.ts` is now authoritative (strict port 5173, `/api` proxy in dev and preview). Details: `REFACTOR_PLAN.md` §17 K1.
-- ⚠️ **Unresolved — Azure storage with `DEMO_MODE=false`:** startup fails in `ensureContainer()` with "Public access is not permitted on this storage account" (account configuration issue). See `REFACTOR_PLAN.md` §17 K2.
+- ✅ **Resolved: stale `packages/web/vite.config.js`.** Removed in `57db733`; `vite.config.ts` is now authoritative (strict port 5173, `/api` proxy in dev and preview). Details: `REFACTOR_PLAN.md` §17 K1.
+- ✅ **Resolved: frontend bundle > 500 kB.** Route-level code splitting cut initial JS by 30–64% per route (landing 1,228 → 621 kB). Details and measurements: `REFACTOR_PLAN.md` §17 K4.
+- 🟡 **Fixed in code, live validation pending: Azure storage with `DEMO_MODE=false`.** Startup failed because `ensureContainer()` requested public container access, which the account (correctly) forbids. It now creates the container private (`86f38c2`, tests in `34f2ee5`). Not yet confirmed against the live account. See `REFACTOR_PLAN.md` §17 K2.
+- ⚠️ **Open: browser proof upload to Azure (non-demo).** Needs a Blob CORS rule on the storage account plus an `x-ms-blob-type` header and response check in `NewContributionPage.tsx`. See `REFACTOR_PLAN.md` §17 K3.
+- ℹ️ **Open: no custom 404 page** (React Router default error screen). See `REFACTOR_PLAN.md` §17 K5.
