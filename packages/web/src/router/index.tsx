@@ -1,35 +1,22 @@
-import { Navigate, Outlet, createBrowserRouter, useLocation } from 'react-router-dom'
+import type { ComponentType } from 'react'
+import { Navigate, Outlet, createBrowserRouter, useLocation, type RouteObject } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { RootLayout } from '@/components/theme/RootLayout'
 import { useAuth } from '@/features/auth/AuthContext'
-import { LoginPage } from '@/features/auth/LoginPage'
-import { SignupPage } from '@/features/auth/SignupPage'
-import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
-import { VerifyEmailRequiredPage } from '@/features/auth/VerifyEmailRequiredPage'
-import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
-import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
-import { SplashPage } from '@/features/landing/SplashPage'
-import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { CirclesListPage } from '@/features/circles/CirclesListPage'
-import { NewCirclePage } from '@/features/circles/NewCirclePage'
-import { CircleDetailPage } from '@/features/circles/CircleDetailPage'
-import { NewContributionPage } from '@/features/contributions/NewContributionPage'
-import { NewProposalPage } from '@/features/proposals/NewProposalPage'
-import { ProposalDetailPage } from '@/features/proposals/ProposalDetailPage'
-import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
-import { PortfolioPage } from '@/features/portfolio/PortfolioPage'
-import { ExplorePage } from '@/features/explore/ExplorePage'
-import { AdminPage } from '@/features/admin/AdminPage'
-import { ProfilePage } from '@/features/profile/ProfilePage'
-import { OnboardingSectorPage } from '@/features/onboarding/OnboardingSectorPage'
-import { OnboardingCountryPage } from '@/features/onboarding/OnboardingCountryPage'
-import { OnboardingCompletePage } from '@/features/onboarding/OnboardingCompletePage'
-import { OnboardingUsaStatePage } from '@/features/onboarding/OnboardingUsaStatePage'
-import { OnboardingExploreSoloPage } from '@/features/onboarding/OnboardingExploreSoloPage'
 import { isOnboardingComplete } from '@/features/onboarding/onboarding-gate'
-import { TermsPage } from '@/features/legal/TermsPage'
-import { PrivacyPage } from '@/features/legal/PrivacyPage'
-import { JoinByCodePage } from '@/features/circles/JoinByCodePage'
+
+/**
+ * Route-level code splitting: each page (and heavy libraries such as recharts or
+ * framer-motion) is downloaded the first time its route matches. The router waits
+ * for the chunk before switching pages, so the current page stays on screen.
+ */
+function lazyPage<M>(load: () => Promise<M>, pick: (module: M) => ComponentType) {
+  return async () => ({ Component: pick(await load()) })
+}
+
+function RouteLoading() {
+  return <div className="p-4 text-[var(--mk-muted)]">Loading...</div>
+}
 
 function ProtectedLayout() {
   const { user, loading } = useAuth()
@@ -71,24 +58,25 @@ function OnboardingRequiredLayout() {
   return <Outlet />
 }
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    hydrateFallbackElement: <RouteLoading />,
     children: [
-      { index: true, element: <SplashPage /> },
-      { path: 'login', element: <LoginPage /> },
-      { path: 'signup', element: <SignupPage /> },
-      { path: 'verify-email', element: <VerifyEmailPage /> },
-      { path: 'forgot-password', element: <ForgotPasswordPage /> },
-      { path: 'reset-password', element: <ResetPasswordPage /> },
-      { path: 'explore', element: <ExplorePage /> },
-      { path: 'join/:code', element: <JoinByCodePage /> },
-      { path: 'terms', element: <TermsPage /> },
-      { path: 'privacy', element: <PrivacyPage /> },
+      { index: true, lazy: lazyPage(() => import('@/features/landing/SplashPage'), (m) => m.SplashPage) },
+      { path: 'login', lazy: lazyPage(() => import('@/features/auth/LoginPage'), (m) => m.LoginPage) },
+      { path: 'signup', lazy: lazyPage(() => import('@/features/auth/SignupPage'), (m) => m.SignupPage) },
+      { path: 'verify-email', lazy: lazyPage(() => import('@/features/auth/VerifyEmailPage'), (m) => m.VerifyEmailPage) },
+      { path: 'forgot-password', lazy: lazyPage(() => import('@/features/auth/ForgotPasswordPage'), (m) => m.ForgotPasswordPage) },
+      { path: 'reset-password', lazy: lazyPage(() => import('@/features/auth/ResetPasswordPage'), (m) => m.ResetPasswordPage) },
+      { path: 'explore', lazy: lazyPage(() => import('@/features/explore/ExplorePage'), (m) => m.ExplorePage) },
+      { path: 'join/:code', lazy: lazyPage(() => import('@/features/circles/JoinByCodePage'), (m) => m.JoinByCodePage) },
+      { path: 'terms', lazy: lazyPage(() => import('@/features/legal/TermsPage'), (m) => m.TermsPage) },
+      { path: 'privacy', lazy: lazyPage(() => import('@/features/legal/PrivacyPage'), (m) => m.PrivacyPage) },
       {
         element: <ProtectedLayout />,
         children: [
-          { path: 'verify-email-required', element: <VerifyEmailRequiredPage /> },
+          { path: 'verify-email-required', lazy: lazyPage(() => import('@/features/auth/VerifyEmailRequiredPage'), (m) => m.VerifyEmailRequiredPage) },
           {
             element: <VerifiedLayout />,
             children: [
@@ -96,27 +84,27 @@ export const router = createBrowserRouter([
                 element: <OnboardingOnlyLayout />,
                 children: [
                   { path: 'onboarding', element: <Navigate replace to="/onboarding/sector" /> },
-                  { path: 'onboarding/sector', element: <OnboardingSectorPage /> },
-                  { path: 'onboarding/country', element: <OnboardingCountryPage /> },
-                  { path: 'onboarding/usa-state', element: <OnboardingUsaStatePage /> },
-                  { path: 'onboarding/explore-circles', element: <OnboardingExploreSoloPage /> },
-                  { path: 'onboarding/complete', element: <OnboardingCompletePage /> }
+                  { path: 'onboarding/sector', lazy: lazyPage(() => import('@/features/onboarding/OnboardingSectorPage'), (m) => m.OnboardingSectorPage) },
+                  { path: 'onboarding/country', lazy: lazyPage(() => import('@/features/onboarding/OnboardingCountryPage'), (m) => m.OnboardingCountryPage) },
+                  { path: 'onboarding/usa-state', lazy: lazyPage(() => import('@/features/onboarding/OnboardingUsaStatePage'), (m) => m.OnboardingUsaStatePage) },
+                  { path: 'onboarding/explore-circles', lazy: lazyPage(() => import('@/features/onboarding/OnboardingExploreSoloPage'), (m) => m.OnboardingExploreSoloPage) },
+                  { path: 'onboarding/complete', lazy: lazyPage(() => import('@/features/onboarding/OnboardingCompletePage'), (m) => m.OnboardingCompletePage) }
                 ]
               },
               {
                 element: <OnboardingRequiredLayout />,
                 children: [
-                  { path: 'dashboard', element: <DashboardPage /> },
-                  { path: 'circles', element: <CirclesListPage /> },
-                  { path: 'circles/new', element: <NewCirclePage /> },
-                  { path: 'circles/:id', element: <CircleDetailPage /> },
-                  { path: 'circles/:id/contributions/new', element: <NewContributionPage /> },
-                  { path: 'circles/:id/proposals/new', element: <NewProposalPage /> },
-                  { path: 'circles/:id/proposals/:pid', element: <ProposalDetailPage /> },
-                  { path: 'circles/:id/projects/:projId', element: <ProjectDetailPage /> },
-                  { path: 'portfolio', element: <PortfolioPage /> },
-                  { path: 'admin', element: <AdminPage /> },
-                  { path: 'profile', element: <ProfilePage /> }
+                  { path: 'dashboard', lazy: lazyPage(() => import('@/features/dashboard/DashboardPage'), (m) => m.DashboardPage) },
+                  { path: 'circles', lazy: lazyPage(() => import('@/features/circles/CirclesListPage'), (m) => m.CirclesListPage) },
+                  { path: 'circles/new', lazy: lazyPage(() => import('@/features/circles/NewCirclePage'), (m) => m.NewCirclePage) },
+                  { path: 'circles/:id', lazy: lazyPage(() => import('@/features/circles/CircleDetailPage'), (m) => m.CircleDetailPage) },
+                  { path: 'circles/:id/contributions/new', lazy: lazyPage(() => import('@/features/contributions/NewContributionPage'), (m) => m.NewContributionPage) },
+                  { path: 'circles/:id/proposals/new', lazy: lazyPage(() => import('@/features/proposals/NewProposalPage'), (m) => m.NewProposalPage) },
+                  { path: 'circles/:id/proposals/:pid', lazy: lazyPage(() => import('@/features/proposals/ProposalDetailPage'), (m) => m.ProposalDetailPage) },
+                  { path: 'circles/:id/projects/:projId', lazy: lazyPage(() => import('@/features/projects/ProjectDetailPage'), (m) => m.ProjectDetailPage) },
+                  { path: 'portfolio', lazy: lazyPage(() => import('@/features/portfolio/PortfolioPage'), (m) => m.PortfolioPage) },
+                  { path: 'admin', lazy: lazyPage(() => import('@/features/admin/AdminPage'), (m) => m.AdminPage) },
+                  { path: 'profile', lazy: lazyPage(() => import('@/features/profile/ProfilePage'), (m) => m.ProfilePage) }
                 ]
               }
             ]
@@ -125,4 +113,6 @@ export const router = createBrowserRouter([
       }
     ]
   }
-])
+]
+
+export const router = createBrowserRouter(routes)
