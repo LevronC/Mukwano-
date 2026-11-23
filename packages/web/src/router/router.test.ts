@@ -55,22 +55,30 @@ function leafRoutes(list: RouteObject[], parent = ''): Array<{ url: string; rout
   })
 }
 
+/** The lazily loaded page behind a route element (<Suspense><Page /></Suspense>), if any. */
+function lazyPageOf(route: RouteObject): { preload: () => Promise<{ name: string }> } | undefined {
+  const child = (route.element as { props?: { children?: { type?: { preload?: unknown } } } } | undefined)?.props?.children
+  return typeof child?.type?.preload === 'function' ? (child.type as { preload: () => Promise<{ name: string }> }) : undefined
+}
+
 describe('router (route-level code splitting)', () => {
   const leaves = leafRoutes(routes)
 
   it('keeps every URL that existed before lazy loading, and adds none', () => {
-    const pageUrls = leaves.filter(({ route }) => route.lazy).map(({ url }) => url)
+    const pageUrls = leaves.filter(({ route }) => lazyPageOf(route)).map(({ url }) => url)
     expect(pageUrls.sort()).toEqual(Object.keys(EXPECTED_PAGES).sort())
     // /onboarding stays an eager redirect.
-    expect(leaves.find(({ url }) => url === '/onboarding')?.route.element).toBeTruthy()
+    const onboarding = leaves.find(({ url }) => url === '/onboarding')?.route
+    expect(onboarding?.element).toBeTruthy()
+    expect(lazyPageOf(onboarding!)).toBeUndefined()
   })
 
   it.each(Object.entries(EXPECTED_PAGES))('%s lazily resolves to %s', async (url, pageName) => {
     const leaf = leaves.find((l) => l.url === url)
-    const load = leaf?.route.lazy as (() => Promise<{ Component?: { name: string } }>) | undefined
-    expect(load).toBeTypeOf('function')
-    const resolved = await load!()
-    expect(resolved.Component?.name).toBe(pageName)
+    const page = leaf && lazyPageOf(leaf.route)
+    expect(page).toBeDefined()
+    const Component = await page!.preload()
+    expect(Component.name).toBe(pageName)
   })
 
   it('auth and onboarding gates stay eager so redirects never wait on a chunk', () => {
