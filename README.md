@@ -1,26 +1,70 @@
 # Mukwano
 
-Mukwano ("friend" in Luganda) is a governance-first platform for diaspora communities to pool money collectively toward projects in their home countries.
+Mukwano ("friend" in Luganda) is a governance-first platform for diaspora communities to pool money toward projects in their home countries.
 
-Members form **Circles**, submit contributions, vote on proposals, and execute funded projects — all with server-enforced rules so no single person can override governance in the UI. The MVP uses simulated funds (`DEMO_MODE=true`) while keeping real accounting and governance logic.
+[![CI](https://github.com/LevronC/mukwano/actions/workflows/ci.yml/badge.svg)](https://github.com/LevronC/mukwano/actions/workflows/ci.yml)
 
-**Core principle:** every balance mutation, vote count, and permission check happens in the API — never in the browser.
+**Live demo:** https://mukwano-web.vercel.app
 
----
+<!-- TODO: add docs/screenshots/dashboard.png -->
 
-## Tech Stack
+## What it does
+
+Members form **Circles**, submit contributions, raise proposals and vote on them, and then carry out the projects that get funded. Every balance change, vote count and permission check runs in the API, never in the browser, so no single user can get around the governance rules from the UI. The MVP runs on simulated funds (`DEMO_MODE=true`), but the ledger and governance logic is the same code that would run in production.
+
+## Engineering highlights
+
+- **Governance enforced on the server:** each service method checks circle membership and role (`ensureMember` / `ensureAdmin`) before acting. Votes are unique per user through a database constraint, and proposals are closed server-side against the circle's quorum and approval thresholds.
+- **Append-only treasury ledger:** `ledger_entries` stores signed amounts with a running balance per circle. Verifying a contribution locks the latest row (`SELECT … FOR UPDATE`) inside a transaction before appending. A deploy-time Postgres trigger rejects any `UPDATE` or `DELETE`.
+- **Idempotent writes:** contribution submission honours an `Idempotency-Key` header and replays the stored response for 24 hours, keyed per user.
+- **JWT sessions with refresh-token rotation:** 15-minute access tokens and 30-day refresh tokens (HS256). If a revoked refresh token is reused, the whole token family is revoked.
+- **TOTP step-up auth:** optional authenticator-app 2FA (`otplib`). Once it is enabled, changing the password or deleting the account requires a TOTP check from the last 5 minutes.
+- **Rate limiting:** a global limit of 100 requests per minute, plus tighter per-route presets for login, signup, password reset, step-up and financial mutations.
+- **Pluggable integrations behind `DEMO_MODE`:** payments (Stripe), escrow, storage (local or Azure Blob) and notifications sit behind adapters, and demo implementations are swapped in at startup.
+- **Error monitoring:** Sentry runs in both the API (`@sentry/node`) and the web app (`@sentry/react`).
+- **Tests:** Vitest unit tests (API and web), API integration tests that use Fastify `inject` against a real Postgres, and Playwright E2E. CI runs typecheck, then unit tests, then Playwright.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser] --> W["React SPA<br/>(Vite, packages/web)"]
+  W -- "/api/v1/*" --> API
+  subgraph API["Fastify API (packages/api)"]
+    direction LR
+    M["middleware/<br/>auth · roles · step-up · idempotency · rate limits"] --> R[routes/] --> S["services/<br/>business rules + transactions"]
+  end
+  S --> P[Prisma ORM] --> DB[(PostgreSQL 16)]
+  S -.-> ST[Stripe]
+  S -.-> AZ[Azure Blob]
+  S -.-> RE[Resend email]
+  API -.-> SE[Sentry]
+  W -.-> SE
+```
+
+Request path: `routes/` (schema validation and guards) → `services/` (rules and `$transaction` boundaries) → Prisma → PostgreSQL. External services are reached through adapters in `integrations/`, which are replaced by demo implementations when `DEMO_MODE=true`. Layers, API inventory and data model are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| API | Node.js 20 + Fastify + TypeScript |
+| API | Node.js + Fastify 5 + TypeScript |
 | Database | PostgreSQL 16 + Prisma ORM |
 | Frontend | React 19 + Vite + TypeScript |
 | Auth | JWT (HS256), 15-min access + 30-day refresh tokens |
+| Testing | Vitest, Playwright |
+| Observability | Sentry |
+| Payments | Stripe, with a demo adapter |
 | Monorepo | npm workspaces |
 
----
+## Scope & known limitations
 
-## Repository Structure
+- **Simulated funds only.** No real money moves. With `DEMO_MODE=true` the escrow adapter only logs and Stripe calls are disabled. The live escrow adapter is still a placeholder.
+- **Stripe is API-only.** The checkout and webhook endpoints exist, but no UI calls them yet.
+- **Open: browser proof upload to Azure in non-demo mode.** This needs a Blob CORS rule and an `x-ms-blob-type` header in the upload request.
+- **Open: no custom 404 page.** Unknown URLs fall through to React Router's default error screen.
+
+## Repository structure
 
 ```
 packages/
@@ -75,8 +119,8 @@ Install these before anything else:
 ### 1. Clone and install dependencies
 
 ```bash
-git clone https://github.com/LevronC/Mukwano-.git
-cd Mukwano-
+git clone https://github.com/LevronC/mukwano.git
+cd mukwano
 npm install
 ```
 
@@ -219,31 +263,6 @@ npm run typecheck
 
 ---
 
-## Architecture overview
-
-```
-Browser (React, port 5173)
-  │  /api/*  →  Vite proxy
-  ▼
-Fastify API (port 4000)
-  │
-  ├── JWT auth (access + refresh token rotation)
-  ├── Business logic (circles, proposals, contributions, projects)
-  ├── Append-only ledger (INSERT-only, DB trigger blocks UPDATE/DELETE)
-  └── Prisma ORM
-        └── PostgreSQL 16
-```
-
-Request path: `routes/` (validation + guards) → `services/` (rules + transactions) → Prisma → PostgreSQL. Full details in [`ARCHITECTURE.md`](ARCHITECTURE.md).
-
-Key security properties enforced at the server layer:
-- No client can mutate balances — all accounting is API-side
-- One vote per user enforced in SQL before commit
-- Circle role checks (creator / admin / contributor / member) in the service layer for every protected operation
-- Refresh token family rotation — compromised tokens invalidated on reuse
-
----
-
 ## Product scope (MVP)
 
 - Email-verified account signup with JWT auth
@@ -251,7 +270,7 @@ Key security properties enforced at the server layer:
 - Contribution submission with pending → verified lifecycle
 - Append-only treasury ledger
 - Proposal creation with one-vote-per-user enforcement
-- Project lifecycle tracking (funded → in-progress → completed)
+- Project lifecycle tracking (approved → executing → complete, or cancelled)
 - Portfolio and dashboard views
 - Admin controls for moderation and platform oversight
 - Public explore page (no login required)
