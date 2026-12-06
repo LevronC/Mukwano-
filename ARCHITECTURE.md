@@ -53,8 +53,7 @@ packages/
 │   ├── api/index.ts                       Vercel serverless entry (wraps buildApp)
 │   ├── prisma/                            DATABASE
 │   │   ├── schema.prisma                  18 models
-│   │   └── migrations/                    16 SQL migrations
-│   ├── scripts/deploy-triggers.mjs        installs ledger append-only triggers at deploy time
+│   │   └── migrations/                    17 SQL migrations
 │   └── src/
 │       ├── server.ts                      local / Railway entry (listen :4000)
 │       ├── app.ts                         buildApp(): plugin order, error mapping, route registration
@@ -136,9 +135,9 @@ Errors are always `{ error: { code, message, field, status } }` (`app.ts` `setEr
 ## 5. Database
 
 - **Schema:** `packages/api/prisma/schema.prisma` — User, RefreshToken, EmailToken, IdempotencyKey, LoginAttempt, Circle, GovernanceConfig, CircleMembership, Contribution, ProofDocument, LedgerEntry, Proposal, Vote, Project, ProjectUpdate, Notification, AuditLog, SupportFlag.
-- **Migrations:** `packages/api/prisma/migrations/` (16, applied with `prisma migrate deploy`).
+- **Migrations:** `packages/api/prisma/migrations/` (17, applied with `prisma migrate deploy`).
 - **Connection:** `packages/api/src/db/prisma.plugin.ts` builds a `PrismaClient` over `@prisma/adapter-pg`, picks TLS from the URL/`DATABASE_SSL`, and decorates `app.prisma`.
-- **Append-only ledger:** services only ever `ledgerEntry.create` (e.g. `contribution.service.ts` `verifyContribution`), and `packages/api/scripts/deploy-triggers.mjs` installs `trg_prevent_ledger_entries_update` / `_delete`, which `RAISE EXCEPTION 'ledger_entries is append-only'`. In `NODE_ENV=test` the Prisma plugin disables those triggers so tests can clean up.
+- **Append-only ledger:** services only ever `ledgerEntry.create` (e.g. `contribution.service.ts` `verifyContribution`), and the `20261206120000_ledger_append_only_trigger` migration installs `trg_prevent_ledger_entries_update` / `_delete`, which `RAISE EXCEPTION 'ledger_entries is append-only'`. In `NODE_ENV=test` the Prisma plugin disables those triggers so tests can clean up.
 - **One vote per member:** `@@unique([proposalId, userId])` on `Vote`.
 - **Transactions:** every multi-row mutation (verify contribution + ledger + audit log, cast vote, close proposal, admin role toggle) runs inside `app.prisma.$transaction`.
 

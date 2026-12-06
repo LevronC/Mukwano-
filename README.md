@@ -171,7 +171,7 @@ npm -w packages/api run prisma:migrate:deploy
 ```
 
 `prisma:generate` builds the TypeScript client from the schema.  
-`prisma:migrate:deploy` creates all database tables from the committed migration history (16 migrations).
+`prisma:migrate:deploy` creates all database tables from the committed migration history (17 migrations).
 
 > **Do not skip this step.** Without it the database has no tables and every API request returns a 500 error.
 

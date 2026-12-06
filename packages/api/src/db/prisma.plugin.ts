@@ -100,7 +100,8 @@ const prismaPlugin: FastifyPluginAsync = fp(async (server) => {
   if (process.env.NODE_ENV === 'test') {
     await disableLedgerImmutabilityForTests(dbUrl, ssl)
   }
-  // No else — triggers are deployed once by scripts/deploy-triggers.mjs at build time.
+  // No else — the triggers are installed by the 20261206120000_ledger_append_only_trigger
+  // migration (prisma migrate deploy), never at runtime.
   // No DDL at Lambda runtime = no catalog lock = no lock wait = no plugin timeout.
 
   server.decorate('prisma', prisma)
