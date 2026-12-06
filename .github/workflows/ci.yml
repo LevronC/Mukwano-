@@ -1,4 +1,4 @@
-# Phase 3 pipeline order: typecheck → test:unit → E2E (Playwright)
+# Pipeline: typecheck → unit tests → Playwright E2E
 name: CI
 
 on:

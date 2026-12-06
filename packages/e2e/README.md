@@ -38,7 +38,7 @@ npm -w @mukwano/e2e exec playwright install chromium
 npm run playwright:install
 ```
 
-On Linux CI, use `npx playwright install chromium --with-deps` (see `.github/workflows/e2e.yml`).
+On Linux CI, use `npx playwright install chromium --with-deps` (see `.github/workflows/ci.yml`).
 
 ## Run locally
 
