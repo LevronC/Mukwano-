@@ -178,7 +178,7 @@ With `DEMO_MODE=true`, demo adapters are used; all governance logic is identical
 | API unit | `packages/api/test/unit` | — (healthz needs Postgres) | `npm run test:unit` |
 | Web unit (Vitest + Testing Library + MSW) | `packages/web/src/**/*.test.ts`, `src/test/` | — | `npm -w @mukwano/web run test:unit` |
 | E2E (Playwright, Chromium) | `packages/e2e/tests` | Postgres, built API | `npm run build:api && npm run test:e2e` |
-| CI | `.github/workflows/ci.yml` | GitHub Actions Postgres service | on push/PR |
+| CI | `.github/workflows/ci.yml` (`npm run test:ci` = API unit + integration + web unit, then Playwright) | GitHub Actions Postgres service | on push/PR |
 
 ## 10. Known issues
 

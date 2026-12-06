@@ -50,8 +50,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit tests
-        run: npm run test:unit
+      - name: Tests (API unit + integration, web unit)
+        run: npm run test:ci
 
   playwright:
     needs: quality

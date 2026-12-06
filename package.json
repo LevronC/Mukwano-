@@ -20,6 +20,7 @@
     "test": "npm -w packages/api test",
     "typecheck": "npm -w @mukwano/api run typecheck && npm -w @mukwano/web run typecheck",
     "test:unit": "npm -w @mukwano/api run test:unit && npm -w @mukwano/web run test:unit",
+    "test:ci": "npm -w @mukwano/api run test:all && npm -w @mukwano/web run test:unit",
     "test:unit:coverage": "npm -w @mukwano/api run test:unit:coverage",
     "test:e2e": "npm -w @mukwano/e2e test",
     "test:e2e:critical": "npm -w @mukwano/e2e run test:critical",
