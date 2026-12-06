@@ -51,6 +51,21 @@ function resolvePgSsl(connectionString: string): PgSslOption {
   return { rejectUnauthorized: true }
 }
 
+/**
+ * Tests drop the append-only ledger triggers so they can clean up with cascading
+ * deletes. Only allowed when NODE_ENV=test AND the database name ends in `_test`,
+ * so a test-mode process pointed at a dev or production database never drops them.
+ */
+export function shouldDisableLedgerImmutability(nodeEnv: string | undefined, connectionString: string): boolean {
+  if (nodeEnv !== 'test' || !connectionString) return false
+  try {
+    const name = decodeURIComponent(new URL(connectionString).pathname.replace(/^\//, ''))
+    return name.endsWith('_test')
+  } catch {
+    return false
+  }
+}
+
 async function disableLedgerImmutabilityForTests(connectionString: string, ssl: PgSslOption) {
   if (!connectionString) return
 
@@ -97,8 +112,10 @@ const prismaPlugin: FastifyPluginAsync = fp(async (server) => {
   const prisma = new PrismaClient({ adapter })
 
   await prisma.$connect()
-  if (process.env.NODE_ENV === 'test') {
+  if (shouldDisableLedgerImmutability(process.env.NODE_ENV, dbUrl)) {
     await disableLedgerImmutabilityForTests(dbUrl, ssl)
+  } else if (process.env.NODE_ENV === 'test') {
+    server.log.warn('NODE_ENV=test but the database name does not end in _test; leaving ledger triggers in place')
   }
   // No else — the triggers are installed by the 20261206120000_ledger_append_only_trigger
   // migration (prisma migrate deploy), never at runtime.
