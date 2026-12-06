@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { config as loadEnv } from 'dotenv'
 import { defineConfig, devices } from '@playwright/test'
+import { resolveTestDatabaseUrl } from '../api/scripts/test-db.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoPackages = path.resolve(__dirname, '..')
@@ -11,6 +12,9 @@ const webDir = path.join(repoPackages, 'web')
 // Merge packages/api/.env into this process so the spawned API inherits DATABASE_URL / secrets
 // (avoids "SASL: ... client password must be a string" when the shell has no DB env).
 loadEnv({ path: path.join(apiDir, '.env') })
+
+// The API under test uses the separate test database (…_test), never the dev DB.
+const testDatabaseUrl = resolveTestDatabaseUrl()
 
 const defaultJwt = process.env.JWT_SECRET ?? 'local-dev-jwt-secret-min-32-chars!!!!'
 const defaultRefresh =
@@ -33,7 +37,8 @@ export default defineConfig({
     ? undefined
     : [
         {
-          command: 'node dist/server.js',
+          // Create + migrate the test database, then start the built API against it.
+          command: 'node scripts/test-db.mjs && node dist/server.js',
           cwd: apiDir,
           url: 'http://localhost:4000/',
           timeout: 120_000,
@@ -41,6 +46,8 @@ export default defineConfig({
           env: {
             ...process.env,
             NODE_ENV: 'test',
+            DATABASE_URL: testDatabaseUrl,
+            TEST_DATABASE_URL: testDatabaseUrl,
             PORT: '4000',
             JWT_SECRET: process.env.JWT_SECRET ?? defaultJwt,
             REFRESH_TOKEN_SECRET: process.env.REFRESH_TOKEN_SECRET ?? defaultRefresh,

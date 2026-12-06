@@ -208,13 +208,15 @@ npm run dev:web   # Web only
 
 ## Running tests
 
+Tests never use your dev database. Vitest and Playwright both run against a separate test database: `TEST_DATABASE_URL` if set, otherwise `DATABASE_URL` with `_test` appended to the database name (`mukwano_test` with the default setup). It is created in the same Postgres and migrated automatically before each run (`packages/api/scripts/test-db.mjs`). As a safety check, a database whose name doesn't end in `_test` is refused.
+
 ### Unit tests
 
 ```bash
 npm run test:unit
 ```
 
-Runs Vitest unit tests for the API and frontend.
+Runs Vitest unit tests for the API and frontend. The API `/healthz` test needs Postgres, and it also uses the test database.
 
 ### End-to-end tests (Playwright)
 
@@ -231,7 +233,7 @@ First run: install the Chromium browser for Playwright:
 npm -w @mukwano/e2e exec playwright install chromium
 ```
 
-> E2E tests create a throwaway user via the API — no manual DB seeding required.
+> E2E tests create a throwaway user via the API in the test database. No manual seeding is needed. If an API is already running on port 4000 locally, Playwright reuses it, and that server uses whatever database it was started with, so stop `npm run dev` first.
 
 ### Full suite, as CI runs it (needs PostgreSQL)
 
@@ -240,7 +242,7 @@ docker compose up -d
 npm run test:ci
 ```
 
-Runs every API test (unit + integration against Postgres) and the web unit tests.
+Runs every API test (unit + integration against the test database) and the web unit tests.
 
 ### Type checking
 

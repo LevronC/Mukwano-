@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config'
 
-/** API tests run serially in one forked worker against a shared Postgres; coverage reports on services and integrations. */
+/** API tests run serially in one forked worker against a separate test database (see scripts/test-db.mjs); coverage reports on services and integrations. */
 export default defineConfig({
   test: {
     globals: true,
@@ -10,6 +10,7 @@ export default defineConfig({
     passWithNoTests: true,
     pool: 'forks',
     maxWorkers: 1,
+    globalSetup: ['./test/global-setup.ts'],
     setupFiles: ['./test/setup.ts'],
     coverage: {
       provider: 'v8',
