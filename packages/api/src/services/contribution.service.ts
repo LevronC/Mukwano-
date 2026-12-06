@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { Prisma } from '@prisma/client'
 import { v4 as uuidv4 } from 'uuid'
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors/http-errors.js'
+import { lockCircleTreasury } from '../lib/circle-lock.js'
 import { captureFinancialException } from '../lib/observability/sentry.js'
 import { assertActiveMembership } from '../lib/membership.js'
 
@@ -75,6 +76,9 @@ export class ContributionService {
     }
 
     const result = await this.app.prisma.$transaction(async (tx) => {
+      // Serialize with every other treasury write on this circle (see lib/circle-lock.ts).
+      await lockCircleTreasury(tx, circleId)
+
       const contribution = await tx.contribution.findFirst({
         where: { id: contributionId, circleId }
       })
@@ -83,16 +87,12 @@ export class ContributionService {
         throw new ConflictError('CONTRIBUTION_NOT_PENDING', 'Only pending contributions can be verified')
       }
 
-      const rows = await tx.$queryRaw<Array<{ runningBalance: string }>>`
-        SELECT "runningBalance" FROM ledger_entries
-        WHERE "circleId" = ${circleId}::uuid
-        ORDER BY "recordedAt" DESC, id DESC
-        LIMIT 1
-        FOR UPDATE`
-
-      const runningBalance = (rows[0]?.runningBalance
-        ? new Prisma.Decimal(rows[0].runningBalance)
-        : new Prisma.Decimal(0)).add(contribution.amount)
+      const lastEntry = await tx.ledgerEntry.findFirst({
+        where: { circleId },
+        orderBy: [{ recordedAt: 'desc' }, { id: 'desc' }],
+        select: { runningBalance: true }
+      })
+      const runningBalance = (lastEntry?.runningBalance ?? new Prisma.Decimal(0)).add(contribution.amount)
 
       const ledger = await tx.ledgerEntry.create({
         data: {

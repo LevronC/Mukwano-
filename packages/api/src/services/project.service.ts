@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { Prisma } from '@prisma/client'
 import { ConflictError, ForbiddenError, HttpError, NotFoundError, ValidationError } from '../errors/http-errors.js'
+import { lockCircleTreasury } from '../lib/circle-lock.js'
 import { captureFinancialException } from '../lib/observability/sentry.js'
 import { assertActiveMembership } from '../lib/membership.js'
 
@@ -116,6 +117,11 @@ export class ProjectService {
     await this.ensureAdmin(circleId, userId)
 
     const result = await this.app.prisma.$transaction(async (tx) => {
+      // Take the circle's treasury lock before reading the project or the balance,
+      // so two fundings (or a funding and a contribution verification) on the same
+      // circle run one after the other. See lib/circle-lock.ts.
+      await lockCircleTreasury(tx, circleId)
+
       const project = await tx.project.findFirst({ where: { id: projectId, circleId } })
       if (!project) throw new NotFoundError('Project not found')
 
