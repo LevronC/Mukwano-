@@ -21,7 +21,7 @@ Members form **Circles**, submit contributions, raise proposals and vote on them
 - **Idempotency and rate limiting:** contribution submission honours an `Idempotency-Key` header and replays the stored response for 24 hours, keyed per user. A global limit of 100 requests per minute applies, with tighter per-route presets for login, signup, password reset, step-up and financial mutations.
 - **Adapters behind `DEMO_MODE`:** payments, escrow, storage (local disk or Azure Blob) and notifications sit behind interfaces, and the implementation is chosen at startup. In demo mode, money enters a circle through recorded contributions that an admin verifies. The demo payment adapter turns card checkout off, and the demo escrow adapter only logs.
 - **Error monitoring:** Sentry runs in both the API (`@sentry/node`) and the web app (`@sentry/react`).
-- **Tests:** Vitest unit tests (API and web), API integration tests that use Fastify `inject` against a real Postgres, and Playwright E2E. CI runs typecheck, then `npm run test:ci` (the full API suite plus web unit tests, against a Postgres service), then Playwright. Last local run: 149 API tests (13 unit + 136 integration), 43 web unit tests, 6 Playwright tests, all passing.
+- **Tests:** Vitest unit tests (API and web), API integration tests that use Fastify `inject` against a real Postgres, and Playwright E2E. CI runs typecheck, then `npm run test:ci` (the full API suite plus web unit tests, against a Postgres service), then Playwright. Last local run: 153 API tests (17 unit + 136 integration), 43 web unit tests, 6 Playwright tests, all passing.
 
 ## Architecture
 
