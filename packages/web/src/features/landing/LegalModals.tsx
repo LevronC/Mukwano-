@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ContactUs } from '@/components/ui/support-contact'
 
 function ModalShell({
   open,
@@ -134,10 +135,8 @@ export function LegalModals({
         </LegalSection>
         <LegalSection title="8. Contact">
           <p>
-            If you have questions about these Terms of Service, please contact us at{' '}
-            <a href="mailto:support@mukwano.app" className="text-[var(--mk-gold)] hover:text-[var(--mk-gold2)]">
-              support@mukwano.app
-            </a>
+            If you have questions about these Terms of Service, please contact{' '}
+            <ContactUs className="text-[var(--mk-gold)] hover:text-[var(--mk-gold2)]" />
             .
           </p>
         </LegalSection>
@@ -229,10 +228,8 @@ export function LegalModals({
         </LegalSection>
         <LegalSection title="9. Contact">
           <p>
-            If you have questions about this Privacy Policy or how we handle your data, please contact us at{' '}
-            <a href="mailto:support@mukwano.app" className="text-[var(--mk-gold)] hover:text-[var(--mk-gold2)]">
-              support@mukwano.app
-            </a>
+            If you have questions about this Privacy Policy or how we handle your data, please contact{' '}
+            <ContactUs className="text-[var(--mk-gold)] hover:text-[var(--mk-gold2)]" />
             .
           </p>
         </LegalSection>

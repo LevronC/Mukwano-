@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { SUPPORT_EMAIL } from '@/lib/support-contact'
 
 const stroke = '#f0a500'
 
@@ -34,10 +35,10 @@ const faqItems: { q: string; a: string }[] = [
     q: 'Is Mukwano available on mobile?',
     a: 'The web app is fully responsive and works great in mobile browsers. A dedicated native app for iOS and Android is on the roadmap for later in 2026.',
   },
-  {
-    q: 'How do I contact support?',
-    a: 'Reach out to us at support@mukwano.app or use the contact form on our website. We respond within 24 hours.',
-  },
+  // Shown only when a support email is configured (see lib/support-contact.ts).
+  ...(SUPPORT_EMAIL
+    ? [{ q: 'How do I contact support?', a: `Email us at ${SUPPORT_EMAIL}.` }]
+    : []),
 ]
 
 export function LandingSections({
@@ -528,8 +529,8 @@ function HiwStep({
 }
 
 function FaqAnswer({ text }: { text: string }) {
-  const marker = 'support@mukwano.app'
-  if (!text.includes(marker)) return <>{text}</>
+  const marker = SUPPORT_EMAIL
+  if (!marker || !text.includes(marker)) return <>{text}</>
   const [before, after] = text.split(marker)
   return (
     <>

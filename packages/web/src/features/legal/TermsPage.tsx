@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ContactUs } from '@/components/ui/support-contact'
 
 const mukwanoLogo = '/assets/mukwano-logo.png'
 
@@ -128,14 +129,11 @@ export function TermsPage() {
               8. Contact
             </h2>
             <p>
-              If you have questions about these Terms of Service, please contact us at{' '}
-              <a
-                href="mailto:support@mukwano.app"
+              If you have questions about these Terms of Service, please contact{' '}
+              <ContactUs
                 className="transition-colors hover:text-[var(--mk-gold)]"
                 style={{ color: 'var(--mk-gold)' }}
-              >
-                support@mukwano.app
-              </a>.
+              />.
             </p>
           </section>
 
