@@ -313,7 +313,7 @@ body {
   font-family: 'Cormorant Garamond', serif;
 }
 
-/* Landing — motion (match legacy avator-landing) */
+/* Landing — motion */
 @keyframes mk-float {
   0%,
   100% {
