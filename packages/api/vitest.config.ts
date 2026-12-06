@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config'
 
-/** Coverage target for `src/services/**`: 80% lines (PLAN Phase 3.2) — enforce by policy until full integration suite stabilizes. */
+/** API tests run serially in one forked worker against a shared Postgres; coverage reports on services and integrations. */
 export default defineConfig({
   test: {
     globals: true,

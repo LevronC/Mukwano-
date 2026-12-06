@@ -28,3 +28,6 @@ PLAN.md
 tmp/
 CLAUDE.md
 AGENTS.md
+
+# IDE files
+.idea/
