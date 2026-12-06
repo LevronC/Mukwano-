@@ -338,9 +338,16 @@ CREATE TABLE ledger_entries (
     recorded_at  TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Enforce append-only at DB level
-CREATE RULE no_update_ledger AS ON UPDATE TO ledger_entries DO INSTEAD NOTHING;
-CREATE RULE no_delete_ledger AS ON DELETE TO ledger_entries DO INSTEAD NOTHING;
+-- Enforce append-only at DB level (migration 20261206120000_ledger_append_only_trigger)
+CREATE OR REPLACE FUNCTION prevent_ledger_entries_mutation() RETURNS TRIGGER AS $$
+BEGIN
+  RAISE EXCEPTION 'ledger_entries is append-only';
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_prevent_ledger_entries_update BEFORE UPDATE ON ledger_entries
+  FOR EACH ROW EXECUTE FUNCTION prevent_ledger_entries_mutation();
+CREATE TRIGGER trg_prevent_ledger_entries_delete BEFORE DELETE ON ledger_entries
+  FOR EACH ROW EXECUTE FUNCTION prevent_ledger_entries_mutation();
 
 CREATE INDEX idx_ledger_circle ON ledger_entries(circle_id, recorded_at);
 CREATE INDEX idx_ledger_user   ON ledger_entries(user_id);
@@ -709,11 +716,12 @@ Admin marks complete
 
 The ledger is the single source of truth for all treasury state. **It is never updated or deleted.**
 
-### Append-only guarantee (three layers)
+### Append-only guarantee (two layers)
 
-1. **Application layer**: `LedgerService.append()` only calls `INSERT`. No `UPDATE`/`DELETE` on ledger table.
-2. **Database layer**: `CREATE RULE no_update_ledger` / `no_delete_ledger` (see schema).
-3. **DB user**: The application DB user has `INSERT`, `SELECT` on `ledger_entries` only — no `UPDATE`, `DELETE` granted.
+1. **Application layer**: the services only ever call `ledgerEntry.create` (`contribution.service.ts` `verifyContribution`, `project.service.ts` `transitionStatus`). Nothing in the codebase updates or deletes ledger rows.
+2. **Database layer**: migration `20261206120000_ledger_append_only_trigger` installs `BEFORE UPDATE` and `BEFORE DELETE` triggers on `ledger_entries` that raise `ledger_entries is append-only`, so even a direct SQL client is refused (see schema). `test/ledger/append-only.test.ts` checks this against Postgres.
+
+The repo does not restrict database grants; the trigger is the database-level protection.
 
 ### Running balance calculation
 
@@ -939,8 +947,8 @@ The client renders a persistent banner when `demoMode: true`.
 |--------|-----------|
 | Unauthorized balance mutation | All balance changes go through LedgerService, guarded by PermissionGuard (admin only) |
 | Duplicate votes | DB UNIQUE constraint + 409 response on conflict |
-| Vote manipulation by admin | Admins have no endpoint to update votes; votes table has no UPDATE permission for app user |
-| Ledger tampering | DB rules block UPDATE/DELETE; app user lacks those grants |
+| Vote manipulation by admin | No endpoint or service updates or deletes votes; `@@unique([proposalId, userId])` allows one vote per member |
+| Ledger tampering | Append-only triggers (migration `20261206120000_ledger_append_only_trigger`) reject UPDATE/DELETE on `ledger_entries` |
 | Token theft / session hijack | Refresh token rotation with family revocation; short-lived access tokens |
 | IDOR (accessing other users' data) | All queries filter by authenticated userId or circleId + membership check |
 | Proof document exposure | Presigned URLs; short-lived; role-gated |
