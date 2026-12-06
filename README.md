@@ -106,8 +106,8 @@ Install these before anything else:
 
 | Tool | Minimum version | Check |
 |---|---|---|
-| **Node.js** | 20.19.0 | `node --version` |
-| **npm** | 9.x | `npm --version` |
+| **Node.js** | 22.x (see `.nvmrc`) | `node --version` |
+| **npm** | 10.x (ships with Node 22) | `npm --version` |
 | **Docker** (for PostgreSQL) | any recent | `docker --version` |
 
 > If you prefer to run PostgreSQL without Docker, install PostgreSQL 16 locally and create a database named `mukwano` with user `mukwano` / password `mukwano`, then skip the Docker step below.

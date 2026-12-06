@@ -3,6 +3,9 @@
   "version": "0.0.2",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "description": "Mukwano web frontend — Phase 8 scaffold",
   "scripts": {
     "dev": "vite",
