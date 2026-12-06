@@ -18,3 +18,13 @@ packages/api/coverage/
 packages/web/vite.config.d.ts
 packages/web/vitest.config.d.ts
 packages/web/vitest.config.js
+
+# Private notes (local only)
+INTERVIEW_GUIDE.md
+SLIDE_OUTLINE.md
+REFACTOR_PLAN.md
+PLAN.md
+.planning/
+tmp/
+CLAUDE.md
+AGENTS.md
