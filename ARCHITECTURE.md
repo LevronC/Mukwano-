@@ -183,8 +183,8 @@ With `DEMO_MODE=true`, demo adapters are used; all governance logic is identical
 
 ## 10. Known issues
 
-- ✅ **Resolved: stale `packages/web/vite.config.js`.** Removed in `57db733`; `vite.config.ts` is now authoritative (strict port 5173, `/api` proxy in dev and preview). Details: `REFACTOR_PLAN.md` §17 K1.
-- ✅ **Resolved: frontend bundle > 500 kB.** Route-level code splitting cut initial JS by 30–64% per route (landing 1,228 → 621 kB). Details and measurements: `REFACTOR_PLAN.md` §17 K4.
-- ✅ **Resolved: Azure storage with `DEMO_MODE=false`.** Startup failed because `ensureContainer()` requested public container access, which the account (correctly) forbids. It now creates the container private (`86f38c2`, tests in `34f2ee5`), live-verified against the existing account with no storage settings changed. See `REFACTOR_PLAN.md` §17 K2.
-- ⚠️ **Open: browser proof upload to Azure (non-demo).** Needs a Blob CORS rule on the storage account plus an `x-ms-blob-type` header and response check in `NewContributionPage.tsx`. See `REFACTOR_PLAN.md` §17 K3.
-- ℹ️ **Open: no custom 404 page** (React Router default error screen). See `REFACTOR_PLAN.md` §17 K5.
+- ✅ **Resolved: stale `packages/web/vite.config.js`.** Removed in `57db733`; `vite.config.ts` is now authoritative (strict port 5173, `/api` proxy in dev and preview).
+- ✅ **Resolved: frontend bundle > 500 kB.** Route-level code splitting cut initial JS by 30–64% per route (landing 1,228 → 621 kB).
+- ✅ **Resolved: Azure storage with `DEMO_MODE=false`.** Startup failed because `ensureContainer()` requested public container access, which the account (correctly) forbids. It now creates the container private (`86f38c2`, tests in `34f2ee5`), live-verified against the existing account with no storage settings changed.
+- ⚠️ **Open: browser proof upload to Azure (non-demo).** Needs a Blob CORS rule on the storage account plus an `x-ms-blob-type` header and response check in `NewContributionPage.tsx`.
+- ℹ️ **Open: no custom 404 page** (unknown URLs fall through to React Router's default error screen).

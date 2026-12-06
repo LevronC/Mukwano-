@@ -22,8 +22,6 @@ Members form **Circles**, submit contributions, vote on proposals, and execute f
 
 ## Repository Structure
 
-> **Presenting the code?** Start with [`INTERVIEW_GUIDE.md`](INTERVIEW_GUIDE.md) (exact paths for every "show me…" question) and [`ARCHITECTURE.md`](ARCHITECTURE.md) (layers, API inventory, data model).
-
 ```
 packages/
 ├── web/                         FRONTEND — React + Vite (port 5173)
@@ -270,8 +268,6 @@ When `DEMO_MODE=true` (the default for local dev), real bank transfer rails are 
 
 | File | Contents |
 |---|---|
-| `INTERVIEW_GUIDE.md` | Where everything lives + end-to-end feature walkthroughs |
 | `ARCHITECTURE.md` | Directory responsibilities, API inventory, database, integrations, testing |
 | `SYSTEM_DESIGN.md` | System architecture and domain design |
-| `PLAN.md` | Phase-based implementation plan |
 | `packages/e2e/README.md` | E2E test guide (local + CI) |
