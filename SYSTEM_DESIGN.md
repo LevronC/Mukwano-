@@ -731,15 +731,16 @@ ORDER BY recorded_at DESC
 LIMIT 1;
 ```
 
-Running balance is computed at insert time inside a serialized transaction:
+Running balance is computed at insert time inside a transaction serialized per circle. Every ledger writer locks the circle row first, which also works when the ledger is still empty:
 
 ```sql
 BEGIN;
+SELECT id FROM circles WHERE id = :circleId FOR UPDATE;  -- per-circle treasury lock
+
 SELECT running_balance FROM ledger_entries
   WHERE circle_id = :circleId
   ORDER BY recorded_at DESC
-  LIMIT 1
-  FOR UPDATE;  -- row lock to prevent race
+  LIMIT 1;
 
 INSERT INTO ledger_entries (..., running_balance)
   VALUES (..., :previousBalance + :amount);

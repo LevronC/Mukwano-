@@ -138,6 +138,7 @@ Errors are always `{ error: { code, message, field, status } }` (`app.ts` `setEr
 - **Migrations:** `packages/api/prisma/migrations/` (17, applied with `prisma migrate deploy`).
 - **Connection:** `packages/api/src/db/prisma.plugin.ts` builds a `PrismaClient` over `@prisma/adapter-pg`, picks TLS from the URL/`DATABASE_SSL`, and decorates `app.prisma`.
 - **Append-only ledger:** services only ever `ledgerEntry.create` (e.g. `contribution.service.ts` `verifyContribution`), and the `20261206120000_ledger_append_only_trigger` migration installs `trg_prevent_ledger_entries_update` / `_delete`, which `RAISE EXCEPTION 'ledger_entries is append-only'`. In `NODE_ENV=test` the Prisma plugin disables those triggers so tests can clean up.
+- **Per-circle treasury lock:** `lib/circle-lock.ts` `lockCircleTreasury` runs `SELECT … FOR UPDATE` on the circle row at the start of every ledger-writing transaction (`verifyContribution`, project funding in `transitionStatus`), so balance checks and inserts on one circle never interleave. Covered by `test/projects/funding-race.test.ts`.
 - **One vote per member:** `@@unique([proposalId, userId])` on `Vote`.
 - **Transactions:** every multi-row mutation (verify contribution + ledger + audit log, cast vote, close proposal, admin role toggle) runs inside `app.prisma.$transaction`.
 

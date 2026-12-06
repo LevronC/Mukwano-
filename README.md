@@ -15,14 +15,15 @@ Members form **Circles**, submit contributions, raise proposals and vote on them
 ## Engineering highlights
 
 - **Governance enforced on the server:** each service method checks circle membership and role (`ensureMember` / `ensureAdmin`) before acting. Votes are unique per user through a database constraint, and proposals are closed server-side against the circle's quorum and approval thresholds.
-- **Append-only treasury ledger:** `ledger_entries` stores signed amounts with a running balance per circle. Verifying a contribution locks the latest row (`SELECT … FOR UPDATE`) inside a transaction before appending. A deploy-time Postgres trigger rejects any `UPDATE` or `DELETE`.
+- **Per-circle treasury locking:** every ledger write (contribution verification and project funding) first takes a row lock on its circle (`SELECT … FOR UPDATE`) inside the same transaction. Concurrent fundings therefore can't overdraw the treasury or fund one project twice, and contributions and fundings on a circle are serialized. Concurrency tests cover this with parallel requests.
+- **Append-only ledger enforced by the database:** `ledger_entries` stores signed amounts with a running balance per circle. A Prisma migration installs a trigger that rejects any `UPDATE` or `DELETE`, and an integration test checks that Postgres refuses both.
 - **Idempotent writes:** contribution submission honours an `Idempotency-Key` header and replays the stored response for 24 hours, keyed per user.
 - **JWT sessions with refresh-token rotation:** 15-minute access tokens and 30-day refresh tokens (HS256). If a revoked refresh token is reused, the whole token family is revoked.
-- **TOTP step-up auth:** optional authenticator-app 2FA (`otplib`). Once it is enabled, changing the password or deleting the account requires a TOTP check from the last 5 minutes.
+- **TOTP step-up for account-security actions:** optional authenticator-app 2FA (`otplib`). Once it is enabled, a password change or account deletion requires a TOTP check from the last 5 minutes. Financial actions are not behind step-up.
 - **Rate limiting:** a global limit of 100 requests per minute, plus tighter per-route presets for login, signup, password reset, step-up and financial mutations.
-- **Pluggable integrations behind `DEMO_MODE`:** payments (Stripe), escrow, storage (local or Azure Blob) and notifications sit behind adapters, and demo implementations are swapped in at startup.
+- **Adapters behind `DEMO_MODE`:** payments, escrow, storage (local disk or Azure Blob) and notifications sit behind interfaces, and the implementation is chosen at startup. In demo mode, money enters a circle through recorded contributions that an admin verifies. The demo payment adapter turns card checkout off, and the demo escrow adapter only logs.
 - **Error monitoring:** Sentry runs in both the API (`@sentry/node`) and the web app (`@sentry/react`).
-- **Tests:** Vitest unit tests (API and web), API integration tests that use Fastify `inject` against a real Postgres, and Playwright E2E. CI runs typecheck, then unit tests, then Playwright.
+- **Tests:** Vitest unit tests (API and web), API integration tests that use Fastify `inject` against a real Postgres, and Playwright E2E. CI runs typecheck, then `npm run test:ci` (the full API suite plus web unit tests, against a Postgres service), then Playwright. Last local run: 149 API tests (13 unit + 136 integration), 38 web unit tests, 6 Playwright tests, all passing.
 
 ## Architecture
 
@@ -54,13 +55,13 @@ Request path: `routes/` (schema validation and guards) → `services/` (rules an
 | Auth | JWT (HS256), 15-min access + 30-day refresh tokens |
 | Testing | Vitest, Playwright |
 | Observability | Sentry |
-| Payments | Stripe, with a demo adapter |
+| Payments | Payment adapter interface: demo adapter + Stripe Checkout adapter (API-only) |
 | Monorepo | npm workspaces |
 
 ## Scope & known limitations
 
-- **Simulated funds only.** No real money moves. With `DEMO_MODE=true` the escrow adapter only logs and Stripe calls are disabled. The live escrow adapter is still a placeholder.
-- **Stripe is API-only.** The checkout and webhook endpoints exist, but no UI calls them yet.
+- **Simulated funds only.** No real money moves. With `DEMO_MODE=true` the escrow adapter only logs and Stripe calls are disabled.
+- **Stripe and live escrow are not wired to the product.** The Stripe adapter creates Checkout sessions and verifies signed webhooks, but no UI calls it and it is off in demo mode. The live escrow adapter is an empty placeholder.
 - **Open: browser proof upload to Azure in non-demo mode.** This needs a Blob CORS rule and an `x-ms-blob-type` header in the upload request.
 - **Open: no custom 404 page.** Unknown URLs fall through to React Router's default error screen.
 
@@ -104,7 +105,7 @@ scripts/                         dev helper scripts
 
 Install these before anything else:
 
-| Tool | Minimum version | Check |
+| Tool | Version | Check |
 |---|---|---|
 | **Node.js** | 22.x (see `.nvmrc`) | `node --version` |
 | **npm** | 10.x (ships with Node 22) | `npm --version` |
@@ -232,12 +233,14 @@ npm -w @mukwano/e2e exec playwright install chromium
 
 > E2E tests create a throwaway user via the API — no manual DB seeding required.
 
-### API integration tests (needs PostgreSQL)
+### Full suite, as CI runs it (needs PostgreSQL)
 
 ```bash
 docker compose up -d
-cd packages/api && npx vitest run
+npm run test:ci
 ```
+
+Runs every API test (unit + integration against Postgres) and the web unit tests.
 
 ### Type checking
 
@@ -258,6 +261,7 @@ npm run typecheck
 | `npm run build:api` | Compile API to `packages/api/dist/` |
 | `npm run build:web` | Bundle frontend |
 | `npm run test:unit` | Vitest unit tests |
+| `npm run test:ci` | Full API suite (needs Postgres) + web unit tests, as run in CI |
 | `npm run test:e2e` | Playwright E2E tests |
 | `npm run typecheck` | TypeScript type check (no emit) |
 
